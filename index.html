@@ -176,6 +176,9 @@ html{scroll-padding-top:72px;scroll-behavior:smooth}
 #dCard::backdrop{background:#05081ae6;backdrop-filter:blur(6px)}
 #dCard .mcard{cursor:default}
 #dCard p{margin:0;text-align:center;color:#fff}
+.cacts{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}.cacts .btn{background:#ffffff1a;color:#fff;box-shadow:inset 0 0 0 1px #ffffff40;text-decoration:none}
+.who .dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px;box-shadow:inset 0 1px 0 #ffffffa0,0 0 0 1px #0003}
+.who .dot.none{background:#c9cfdc}.who .dot.m{background:linear-gradient(135deg,#8b8f95,#f1f2f4 45%,#a3a7ad)}.who .dot.q{background:linear-gradient(135deg,#a87a20,#fff0b3 45%,#c3922f)}.who .dot.y{background:radial-gradient(circle at 35% 35%,#e8c766 0 30%,#000 32%)}
 @media(max-width:760px){.mwrap{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){.mcard::after{animation:none;display:none}.mcard{transition:none}}
 .mine-list{display:grid;gap:10px;margin:0;padding:0;list-style:none}
@@ -383,7 +386,7 @@ label.f input{font-size:16px;min-height:48px;border:1px solid var(--line);border
 </dialog>
 
 <dialog id="dCard" aria-label="出示會員卡">
-  <div class="dlg"><div id="dCardBody"></div><p>請出示給櫃檯人員</p><button class="btn lime" type="button" id="dCardClose">關閉</button></div>
+  <div class="dlg"><div id="dCardBody"></div><p id="dCardHint">到櫃檯時出示這張卡，卡上時間會即時跳動</p><div class="cacts" id="cardActs"></div><button class="btn lime" type="button" id="dCardClose">關閉</button></div>
 </dialog>
 
 <dialog id="profile">
@@ -647,6 +650,10 @@ function showCard() {
   $('dCardBody').innerHTML = cardHTML(user, tier(), true);
   const tick = () => { const el = document.querySelector('#dCard .clock'); if (el) { const d = new Date(); el.textContent = pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds()); } };
   tick(); clearInterval(clockT); clockT = setInterval(tick, 1000);
+  const t = tier();
+  $('dCardHint').textContent = t !== 'none' ? '到櫃檯時出示這張卡，卡上時間會即時跳動' : '你還不是會員，加入月繳、季繳或年繳就能升級會員卡';
+  $('cardActs').innerHTML = (t !== 'none' ? '<button class="btn" type="button" data-ca="renew">續約' + TIERS[t].pay + '</button>' : '<button class="btn" type="button" data-ca="plans">加入會員</button>') +
+    '<button class="btn" type="button" data-ca="mine">我的預約</button>' + (user.admin ? '<a class="btn" href="admin.html">管理後台</a>' : '') + '<button class="btn" type="button" data-ca="logout">登出</button>';
   openDlg('dCard');
 }
 function tilt(e) {
@@ -682,7 +689,7 @@ function renderMine() {
   }).join('');
 }
 
-function renderWho() { $('who').textContent = user ? (user.name || '我的帳號') + '・' + TIERS[tier()].n : '登入／註冊'; }
+function renderWho() { const b = $('who'); if (!user) { b.textContent = '登入／註冊'; b.setAttribute('aria-label', '登入或註冊'); return; } const t = tier(); b.innerHTML = '<span class="dot ' + t + '" aria-hidden="true"></span>會員'; b.setAttribute('aria-label', '我的會員卡（' + TIERS[t].n + '）'); }
 function freeToday() {
   const ds = ymd(new Date());
   const count = () => { let n = 0; for (let h = OPEN; h < CLOSE; h++) COURTS.forEach((c) => { if (!past(ds, h) && !others(ds, c, h) && !mine(ds, c, h)) n++; }); $('freeCount').textContent = n; };
@@ -766,16 +773,17 @@ $('loginForm').addEventListener('submit', async (e) => {
   } catch (ex) { err(errMsg(ex)); } finally { go.disabled = false; }
 });
 $('lgCancel').addEventListener('click', () => { after = null; $('login').close(); });
-$('who').addEventListener('click', () => {
-  if (!user) return openLogin();
-  const t = tier();
-  $('pfName').textContent = user.name || user.email;
-  $('pfInfo').textContent = TIERS[t].n + (t !== 'none' ? '，有效至 ' + user.exp.replace(/-/g, '/') : '') + (user.phone ? '・手機 ' + user.phone : '') + '・' + user.email;
-  $('pfAdmin').hidden = !user.admin;
-  openDlg('profile');
-});
+$('who').addEventListener('click', () => { if (!user) return openLogin(); showCard(); });
 $('pfClose').addEventListener('click', () => $('profile').close());
 $('dCardClose').addEventListener('click', () => { clearInterval(clockT); $('dCard').close(); });
+$('cardActs').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-ca]'); if (!b) return;
+  const a = b.dataset.ca; clearInterval(clockT); $('dCard').close();
+  if (a === 'renew') openPay(tier());
+  else if (a === 'plans') document.getElementById('member').scrollIntoView({ behavior: 'smooth' });
+  else if (a === 'mine') document.getElementById('mine').scrollIntoView({ behavior: 'smooth' });
+  else if (a === 'logout') { await api.signOut(); user = null; sel.clear(); day = 0; await refresh(false); toast('已登出'); }
+});
 $('logout').addEventListener('click', async () => { await api.signOut(); user = null; $('profile').close(); sel.clear(); day = 0; await refresh(false); toast('已登出'); });
 
 // ---------- 日期與格子 ----------
@@ -846,10 +854,16 @@ if (LIVE) sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_IN' || ev === '
 
 // 一頁式網址保持乾淨：點選單只捲動、不在網址加 #；進站時清掉 ?v=… 與 #…
 {
-  const clean = () => { try { if (location.search || location.hash) history.replaceState(null, '', location.pathname); } catch (e) { /* 預覽環境不允許就略過 */ } };
-  const target = location.hash && document.getElementById(location.hash.slice(1));
+  const clean = () => { try { if (location.search || location.hash || location.href.endsWith('#')) history.replaceState(null, '', location.pathname); } catch (e) { /* 預覽環境不允許就略過 */ } };
+  // Google／Apple／Email 確認信登入回來時，網址後面帶著登入資訊：先交給 Supabase 處理完再清
+  const authReturn = /access_token|refresh_token|[?&#]code=|error_description|type=recovery/.test(location.search + location.hash);
+  const target = !authReturn && location.hash && document.getElementById(location.hash.slice(1));
   if (target) setTimeout(() => target.scrollIntoView(), 50);
-  clean();
+  if (!authReturn) clean();
+  else if (LIVE) {
+    sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION') setTimeout(clean, 0); });
+    setTimeout(clean, 8000);
+  }
   document.addEventListener('click', (e) => {
     const a = e.target.closest('a[href^="#"]'); if (!a) return;
     const id = a.getAttribute('href').slice(1), el = id ? document.getElementById(id) : null;
