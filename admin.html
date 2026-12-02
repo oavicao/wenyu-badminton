@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>文羽羽球館 後台</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#2346c8">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 櫃檯工作用，安靜、清楚、一眼看懂
+   IDEA: 館方的客人名冊與場地登記簿
+   PICTURE: 客人名冊表格與 8 面場 × 24 小時的登記格
+   COLOUR and TYPE: 與前台相同的球場鈷藍＋羽球黃；Noto Sans TC
+   LAYOUT: 頂部分頁（客人、場地、統計），內容在下方一欄 */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0f22);--ink:light-dark(#0e1326,#eef1fb);--mute:light-dark(#5a6178,#9aa3c0);--line:light-dark(#e3e6f0,#1f2747);--soft:light-dark(#f1f4fd,#121a36);--court:light-dark(#2346c8,#3a5ce0);--lime:#d4f04c;--limeink:#1b2200;--warn:light-dark(#9a5b00,#ffc56b);--warnbg:light-dark(#fff3dc,#3a2a0a);--danger:light-dark(#c42b2b,#ff7b7b);--done:light-dark(#e9ebf2,#1a2140)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.15;margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+.top{position:sticky;top:0;z-index:20;background:var(--court);color:#fff;display:flex;align-items:center;gap:8px 14px;padding:10px max(4vw,16px);flex-wrap:wrap}
+.brand{font-weight:900;font-size:19px;margin-right:auto;display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none}
+.brand svg{width:32px;height:32px}
+.brand small{font-weight:500;font-size:14px;opacity:.8}
+.tabs{display:flex;gap:4px;overflow-x:auto}
+.tabs button{border:0;background:transparent;color:#fff;font-weight:700;padding:0 14px;min-height:44px;border-radius:10px;white-space:nowrap}
+.tabs button[aria-pressed=true]{background:#fff;color:var(--court)}
+.tabs .badge{display:inline-block;background:var(--lime);color:var(--limeink);border-radius:999px;font-size:12px;padding:0 7px;margin-left:6px}
+.me{display:flex;gap:8px;align-items:center;font-size:14px}
+.me button{border:0;background:#ffffff22;color:#fff;border-radius:10px;min-height:40px;padding:0 12px;font-weight:700}
+main{max-width:1280px;margin:0 auto;padding:24px max(4vw,16px) 48px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 18px;border-radius:12px;border:0;font-weight:700;text-decoration:none;font-size:15px;white-space:nowrap}
+.btn.blue{background:var(--court);color:#fff}
+.btn.lime{background:var(--lime);color:var(--limeink)}
+.btn.line{background:transparent;box-shadow:inset 0 0 0 2px var(--line)}
+.btn.red{background:transparent;color:var(--danger);box-shadow:inset 0 0 0 2px currentColor}
+.btn.sm{min-height:36px;padding:0 12px;font-size:14px;border-radius:9px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px}
+.kpi{background:var(--soft);border-radius:14px;padding:14px 16px;border:0;text-align:left}
+.kpi b{display:block;font-size:clamp(24px,3vw,32px);font-weight:900;font-variant-numeric:tabular-nums;line-height:1.2}
+.kpi span{color:var(--mute);font-size:14px}
+button.kpi:hover{box-shadow:inset 0 0 0 2px var(--court)}
+.tool{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.tool input,.tool select,label.f input,label.f select,label.f textarea{min-height:44px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg);font-size:16px}
+.tool input[type=search]{flex:1 1 240px}
+label.f{display:grid;gap:6px;font-weight:500;font-size:14px}
+label.f textarea{padding:10px 12px;min-height:72px;resize:vertical}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{font-size:13px;color:var(--mute);font-weight:500;text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:var(--soft)}
+.nm{font-weight:700}
+.sub{color:var(--mute);font-size:13px;overflow-wrap:anywhere}
+.pill{display:inline-block;border-radius:999px;padding:1px 10px;font-size:13px;font-weight:700;white-space:nowrap;background:var(--soft);color:var(--mute)}
+.pill.m,.pill.q,.pill.y{background:var(--court);color:#fff}
+.pill.req{background:var(--lime);color:var(--limeink)}
+.pill.exp{background:var(--warnbg);color:var(--warn)}
+.pill.admin{background:var(--ink);color:var(--bg)}
+.empty{color:var(--mute);background:var(--soft);border-radius:14px;padding:18px;text-align:center}
+.datebar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.datebar input{min-height:44px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg);font-size:16px}
+.datebar h2{font-size:22px;margin-right:auto}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-bottom:10px}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:5px;border:1px solid var(--line)}
+.scroll{overflow-x:auto}
+.board{display:grid;grid-template-columns:56px repeat(8,minmax(92px,1fr));gap:4px;background:var(--soft);padding:8px;border-radius:16px;min-width:840px}
+.board .h{font-size:13px;font-weight:700;text-align:center;color:var(--mute);padding:4px 0;position:sticky;top:0}
+.board .t{font-size:13px;color:var(--mute);display:flex;align-items:center;font-variant-numeric:tabular-nums}
+.slot{min-height:44px;border-radius:8px;border:1px dashed var(--line);background:var(--bg);font-size:13px;padding:2px 6px;text-align:left;line-height:1.25;overflow:hidden;color:var(--mute)}
+.slot:hover{border-color:var(--court);color:var(--court)}
+.slot.booked{background:var(--court);color:#fff;border:1px solid var(--court)}
+.slot.counter{background:var(--lime);color:var(--limeink);border:1px solid var(--lime)}
+.slot.done{background:var(--done);color:var(--mute);border:1px solid var(--done)}
+.slot.noshow{background:var(--bg);color:var(--danger);border:2px solid var(--danger)}
+.slot b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slot.past:not(.booked):not(.counter):not(.done):not(.noshow){opacity:.4}
+.bars{display:grid;gap:8px}
+.barrow{display:grid;grid-template-columns:5.5em minmax(0,1fr) 5.5em;gap:10px;align-items:center;font-size:14px}
+.barrow .track{background:var(--soft);border-radius:6px;height:22px;overflow:hidden}
+.barrow .fill{background:var(--court);height:100%;border-radius:6px}
+.barrow .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+.cols h3{font-size:18px;margin-bottom:12px}
+dialog{border:0;border-radius:20px;padding:0;width:min(560px,calc(100vw - 24px));max-height:calc(100vh - 24px);background:var(--bg);color:var(--ink);box-shadow:0 20px 60px #0005}
+dialog::backdrop{background:#0a0f22aa}
+.dlg{padding:22px;display:grid;gap:14px}
+.dlg h3{font-size:22px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.box{background:var(--soft);border-radius:14px;padding:14px;display:grid;gap:10px}
+.box .row{display:flex;gap:8px;flex-wrap:wrap}
+.reqbar{background:var(--lime);color:var(--limeink);border-radius:12px;padding:10px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-weight:700}
+.reqbar span{margin-right:auto}
+.blist{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:260px;overflow:auto}
+.blist li{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:14px}
+.blist li span:first-child{margin-right:auto;font-variant-numeric:tabular-nums}
+.foot{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.sso{display:grid;gap:10px}.sso button{min-height:48px;border-radius:12px;font-weight:700;font-size:16px}.sso .g{background:#fff;color:#1f1f1f;border:1px solid #c7c9d1}.sso .a{background:#000;color:#fff;border:1px solid #000}.or{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:13px}.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.err{color:var(--danger);font-size:14px;margin:0;min-height:1.2em}
+.login{max-width:420px;margin:8vh auto;display:grid;gap:14px;background:var(--soft);padding:28px;border-radius:20px}
+.login h1{font-size:28px;font-weight:900}
+.note{font-size:13px;color:var(--mute);margin:0}
+.toast{position:fixed;left:50%;top:76px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;z-index:50;font-weight:500;max-width:calc(100vw - 32px);opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:900px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){.me span{display:none}.grid2{grid-template-columns:minmax(0,1fr)}
+  table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding:10px 4px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;color:var(--mute);font-size:13px}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="index.html" aria-label="回到文羽羽球館前台">
+    <svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#fff"/><path d="M13 8h14l-4 18h-6z" fill="#2346c8"/><circle cx="20" cy="29" r="5" fill="#d4f04c" stroke="#2346c8" stroke-width="1.5"/></svg>
+    文羽羽球館 <small>管理後台</small>
+  </a>
+  <nav class="tabs" id="tabs" hidden aria-label="後台分頁">
+    <button type="button" data-v="cust" aria-pressed="true">客人管理<span class="badge" id="reqBadge" hidden></span></button>
+    <button type="button" data-v="board" aria-pressed="false">場地總覽</button>
+    <button type="button" data-v="stats" aria-pressed="false">營運統計</button>
+  </nav>
+  <div class="me" id="meBox" hidden><span id="meName"></span><button type="button" id="logout">登出</button></div>
+</header>
+
+<main>
+  <form class="login" id="loginView" novalidate hidden>
+    <h1>後台登入</h1>
+    <p class="note" id="loginNote">請用館方帳號登入。帳號需要在 Supabase 設定為管理員才能進入。</p>
+    <div class="sso"><button type="button" class="g" data-sso="google">使用 Google 登入</button><button type="button" class="a" data-sso="apple">使用 Apple 登入</button></div>
+    <div class="or">或用 Email</div>
+    <label class="f">Email<input id="lgEmail" type="email" autocomplete="email"></label>
+    <label class="f">密碼<input id="lgPw" type="password" autocomplete="current-password"></label>
+    <p class="err" id="lgErr" role="alert"></p>
+    <button class="btn blue" type="submit" id="lgGo">登入後台</button>
+  </form>
+
+  <section id="vCust" hidden>
+    <div class="kpis" id="custKpis"></div>
+    <div class="tool">
+      <input type="search" id="q" placeholder="搜尋姓名、電話或 Email" aria-label="搜尋客人">
+      <select id="filter" aria-label="篩選客人">
+        <option value="all">全部客人</option>
+        <option value="member">有效會員</option>
+        <option value="none">非會員</option>
+        <option value="req">待開通申請</option>
+        <option value="soon">7 天內到期</option>
+      </select>
+    </div>
+    <div id="custTable"></div>
+    <p class="note" id="demoNote" hidden style="margin-top:12px">示範模式：客人名單與預約都是示範資料，修改只在這次開啟有效。</p>
+  </section>
+
+  <section id="vBoard" hidden>
+    <div class="datebar">
+      <h2 id="boardTitle">場地總覽</h2>
+      <button class="btn line sm" type="button" id="prevDay" aria-label="前一天">◀</button>
+      <input type="date" id="boardDate" aria-label="選擇日期">
+      <button class="btn line sm" type="button" id="nextDay" aria-label="後一天">▶</button>
+      <button class="btn line sm" type="button" id="today">今天</button>
+    </div>
+    <div class="legend"><span><i style="background:var(--court);border-color:var(--court)"></i>線上預約</span><span><i style="background:var(--lime);border-color:var(--lime)"></i>櫃檯登記</span><span><i style="background:var(--done)"></i>已完成</span><span><i style="border:2px solid var(--danger)"></i>未到</span><span><i style="border-style:dashed"></i>空場，點一下可代客預約</span></div>
+    <div class="scroll" id="board"></div>
+  </section>
+
+  <section id="vStats" hidden>
+    <div class="datebar"><h2>營運統計</h2><input type="month" id="statMonth" aria-label="選擇月份"></div>
+    <div class="kpis" id="statKpis"></div>
+    <div class="cols">
+      <div><h3>各時段使用時數（本月）</h3><div class="bars" id="hourBars"></div></div>
+      <div><h3>會員組成</h3><div class="bars" id="tierBars"></div></div>
+    </div>
+  </section>
+</main>
+
+<dialog id="dCust"><form class="dlg" id="custForm" novalidate></form></dialog>
+<dialog id="dSlot"><form class="dlg" id="slotForm" novalidate></form></dialog>
+<datalist id="custList"></datalist>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const money = (n) => 'NT$' + Math.round(n || 0).toLocaleString('en-US');
+const pad = (n) => (n < 10 ? '0' : '') + n;
+const ymd = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const addDays = (ds, n) => { const d = new Date(ds + 'T00:00'); d.setDate(d.getDate() + n); return ymd(d); };
+const today = () => ymd(new Date());
+const COURTS = [1, 2, 3, 4, 5, 6, 7, 8], WK = '日一二三四五六';
+const TIERS = { none: { n: '非會員' }, m: { n: '月繳會員', months: 1, price: 800 }, q: { n: '季繳會員', months: 3, price: 2100 }, y: { n: '年繳會員', months: 12, price: 7800 } };
+const STATUS = { booked: '已預約', done: '已完成', noshow: '未到', cancelled: '已取消' };
+const isWeekend = (ds) => { const w = new Date(ds + 'T00:00').getDay(); return w === 0 || w === 6; };
+const basePrice = (ds, h) => (isWeekend(ds) || h >= 17 ? 450 : 300);
+const tierNow = (c) => (c.tier !== 'none' && c.tier_exp && c.tier_exp >= today() ? c.tier : 'none');
+const fmtDate = (ds) => { if (!ds) return '—'; const d = new Date(ds + 'T00:00'); return (d.getMonth() + 1) + '/' + d.getDate() + '（' + WK[d.getDay()] + '）'; };
+const fmtTime = (iso) => { if (!iso) return '—'; const d = new Date(iso); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+
+const CFG = window.WENYU_CONFIG || {};
+const LIVE = !!(CFG.url && CFG.anonKey && window.supabase && window.supabase.createClient);
+const sb = LIVE ? window.supabase.createClient(CFG.url, CFG.anonKey) : null;
+const errMsg = (e) => { const m = (e && e.message) || String(e); if (e && e.code === '23505') return '這個時段已經有人預約了'; if (/Invalid login/.test(m)) return 'Email 或密碼不正確'; if (/NOT_ADMIN/.test(m)) return '這個帳號沒有後台權限'; return '發生錯誤：' + m; };
+
+// ---------- 資料層 ----------
+const SEL = 'id,date,court,hour,price,status,source,guest_name,guest_phone,user_id,profiles(name,phone)';
+const live = {
+  async me() {
+    const { data } = await sb.auth.getSession(); if (!data.session) return null;
+    const { data: p } = await sb.from('profiles').select('id,name,email,is_admin').eq('id', data.session.user.id).maybeSingle();
+    return p || { id: data.session.user.id, email: data.session.user.email, name: '', is_admin: false };
+  },
+  async signIn(email, pw) { const { error } = await sb.auth.signInWithPassword({ email, password: pw }); if (error) throw error; },
+  async signOut() { await sb.auth.signOut(); },
+  async customers() { const { data, error } = await sb.rpc('admin_customers'); if (error) throw error; return data || []; },
+  async saveCustomer(id, patch) { const { error } = await sb.from('profiles').update(patch).eq('id', id); if (error) throw error; },
+  async day(ds) { const { data, error } = await sb.from('bookings').select(SEL).eq('date', ds).neq('status', 'cancelled'); if (error) throw error; return data || []; },
+  async ofCustomer(id) { const { data, error } = await sb.from('bookings').select(SEL).eq('user_id', id).order('date', { ascending: false }).order('hour', { ascending: false }).limit(40); if (error) throw error; return data || []; },
+  async setStatus(ids, st) { const { error } = await sb.from('bookings').update({ status: st, cancelled_at: st === 'cancelled' ? new Date().toISOString() : null }).in('id', ids); if (error) throw error; },
+  async add(rows) { const { error } = await sb.from('bookings').insert(rows); if (error) throw error; },
+  async range(from, to) {
+    let all = [], i = 0;
+    for (;;) {
+      const { data, error } = await sb.from('bookings').select('date,hour,price,status').gte('date', from).lte('date', to).neq('status', 'cancelled').range(i, i + 999);
+      if (error) throw error; all = all.concat(data || []); if (!data || data.length < 1000) return all; i += 1000;
+    }
+  }
+};
+
+// 示範資料（只在沒有設定 Supabase 時使用）
+const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967295; };
+const demoCust = [
+  ['林志豪', '0912345001', 'y', 200, null, '週三晚上固定包場'], ['陳怡君', '0912345002', 'q', 40, null, ''], ['張家瑋', '0912345003', 'm', 5, null, ''],
+  ['黃筱婷', '0912345004', 'none', 0, 'q', ''], ['吳承翰', '0912345005', 'm', -3, 'm', '上個月到期'], ['李佩珊', '0912345006', 'none', 0, null, ''],
+  ['王建民', '0912345007', 'y', 300, null, '球隊隊長'], ['劉雅雯', '0912345008', 'none', 0, null, '']
+].map((r, i) => ({ id: 'd' + i, name: r[0], phone: r[1], email: 'demo' + (i + 1) + '@example.com', tier: r[2], tier_exp: r[2] === 'none' ? null : addDays(today(), r[3]), tier_request: r[4], is_admin: false, note: r[5], created_at: new Date(Date.now() - (i + 2) * 9 * 864e5).toISOString(), last_sign_in_at: new Date(Date.now() - i * 7.3 * 36e5).toISOString() }));
+const demoDays = {};
+let demoSeq = 1;
+function demoDay(ds) {
+  if (demoDays[ds]) return demoDays[ds];
+  const out = [];
+  for (let h = 0; h < 24; h++) COURTS.forEach((c) => {
+    const r = hash(ds + '|' + c + '|' + h);
+    if (r < (h < 6 ? 0.08 : h >= 18 || isWeekend(ds) ? 0.45 : 0.18)) {
+      const cu = demoCust[Math.floor(hash('c' + ds + c + h) * demoCust.length)], counter = hash('g' + ds + c + h) < 0.75;
+      const end = new Date(ds + 'T' + pad(h) + ':00') < new Date();
+      out.push({ id: demoSeq++, date: ds, court: c, hour: h, price: basePrice(ds, h), status: end ? (r < 0.015 ? 'noshow' : 'done') : 'booked', source: counter ? 'counter' : 'online', guest_name: counter ? ['張先生', '球友團', '陳小姐', '公司社團', '散客'][Math.floor(hash('n' + ds + c) * 5)] : null, guest_phone: null, user_id: counter ? null : cu.id, profiles: counter ? null : { name: cu.name, phone: cu.phone } });
+    }
+  });
+  return (demoDays[ds] = out);
+}
+const demo = {
+  async me() { return { id: 'admin', name: '示範館方', email: 'admin@example.com', is_admin: true }; },
+  async signIn() {}, async signOut() {},
+  async customers() {
+    for (let i = -14; i <= 14; i++) demoDay(addDays(today(), i));
+    const all = Object.values(demoDays).flat();
+    return demoCust.map((c) => {
+      const mine = all.filter((b) => b.user_id === c.id && b.status !== 'cancelled');
+      return Object.assign({}, c, { bookings_total: mine.length, bookings_upcoming: mine.filter((b) => b.status === 'booked' && b.date >= today()).length, spent: mine.filter((b) => b.status !== 'noshow').reduce((a, b) => a + b.price, 0), last_booking: mine.map((b) => b.date).sort().pop() || null });
+    });
+  },
+  async saveCustomer(id, patch) { Object.assign(demoCust.find((c) => c.id === id), patch); },
+  async day(ds) { return demoDay(ds).filter((b) => b.status !== 'cancelled'); },
+  async ofCustomer(id) { return Object.values(demoDays).flat().filter((b) => b.user_id === id).sort((a, b) => b.date.localeCompare(a.date) || b.hour - a.hour).slice(0, 40); },
+  async setStatus(ids, st) { Object.values(demoDays).flat().forEach((b) => { if (ids.includes(b.id)) b.status = st; }); },
+  async add(rows) {
+    const d = demoDay(rows[0].date);
+    if (rows.some((r) => d.some((b) => b.court === r.court && b.hour === r.hour && b.status !== 'cancelled'))) throw { code: '23505' };
+    rows.forEach((r) => { const cu = demoCust.find((c) => c.id === r.user_id); d.push(Object.assign({ id: demoSeq++, status: 'booked', profiles: cu ? { name: cu.name, phone: cu.phone } : null }, r)); });
+  },
+  async range(from, to) { const out = []; for (let ds = from; ds <= to; ds = addDays(ds, 1)) out.push(...demoDay(ds).filter((b) => b.status !== 'cancelled')); return out; }
+};
+const api = LIVE ? live : demo;
+
+// ---------- 共用 ----------
+let customers = [], view = 'cust', boardDs = today(), dayRows = [];
+let toastT;
+const toast = (t) => { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 3000); };
+const openDlg = (id) => { try { $(id).showModal(); } catch (e) { $(id).setAttribute('open', ''); } };
+const whoOf = (b) => (b.profiles && b.profiles.name) || b.guest_name || '（未填姓名）';
+const phoneOf = (b) => (b.profiles && b.profiles.phone) || b.guest_phone || '';
+
+function show(v) {
+  view = v;
+  document.querySelectorAll('#tabs button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === v)));
+  $('vCust').hidden = v !== 'cust'; $('vBoard').hidden = v !== 'board'; $('vStats').hidden = v !== 'stats';
+  if (v === 'cust') loadCustomers(); if (v === 'board') loadBoard(); if (v === 'stats') loadStats();
+}
+$('tabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) show(b.dataset.v); });
+
+// ---------- 客人管理 ----------
+async function loadCustomers() {
+  $('custTable').innerHTML = '<div class="empty">載入客人資料中…</div>';
+  try { customers = await api.customers(); } catch (e) { $('custTable').innerHTML = '<div class="empty">' + esc(errMsg(e)) + '</div>'; return; }
+  $('custList').innerHTML = customers.map((c) => '<option value="' + esc(c.name + ' ' + c.phone) + '"></option>').join('');
+  renderCustomers();
+}
+function renderCustomers() {
+  const t = today(), soonEnd = addDays(t, 7);
+  const members = customers.filter((c) => tierNow(c) !== 'none'), reqs = customers.filter((c) => c.tier_request), soon = members.filter((c) => c.tier_exp <= soonEnd);
+  $('reqBadge').hidden = !reqs.length; $('reqBadge').textContent = reqs.length;
+  $('custKpis').innerHTML = [['all', customers.length, '登入過的客人'], ['member', members.length, '有效會員'], ['req', reqs.length, '待開通申請'], ['soon', soon.length, '7 天內到期']]
+    .map((k) => '<button type="button" class="kpi" data-f="' + k[0] + '"><b>' + k[1] + '</b><span>' + k[2] + '</span></button>').join('');
+  const q = $('q').value.trim().toLowerCase(), f = $('filter').value;
+  const list = customers.filter((c) => {
+    if (q && !((c.name || '') + ' ' + (c.phone || '') + ' ' + (c.email || '')).toLowerCase().includes(q)) return false;
+    const tn = tierNow(c);
+    if (f === 'member') return tn !== 'none'; if (f === 'none') return tn === 'none'; if (f === 'req') return !!c.tier_request; if (f === 'soon') return tn !== 'none' && c.tier_exp <= soonEnd;
+    return true;
+  });
+  if (!list.length) { $('custTable').innerHTML = '<div class="empty">' + (customers.length ? '沒有符合條件的客人' : '還沒有客人登入過。客人在前台註冊後就會出現在這裡。') + '</div>'; return; }
+  $('custTable').innerHTML = '<table class="stack"><thead><tr><th>客人</th><th>電話</th><th>會員</th><th>到期日</th><th class="num">未來預約</th><th class="num">累計時數</th><th class="num">累計消費</th><th>最後登入</th></tr></thead><tbody>' +
+    list.map((c) => {
+      const tn = tierNow(c), expired = c.tier !== 'none' && tn === 'none', soonx = tn !== 'none' && c.tier_exp <= soonEnd;
+      return '<tr data-id="' + esc(c.id) + '"><td><div class="nm">' + esc(c.name || '（未填姓名）') + (c.is_admin ? ' <span class="pill admin">館方</span>' : '') + '</div><div class="sub">' + esc(c.email) + '</div></td><td>' + esc(c.phone || '—') + '</td><td><span class="pill ' + tn + '">' + TIERS[tn].n + '</span>' + (c.tier_request ? ' <span class="pill req">申請' + esc(TIERS[c.tier_request].n) + '</span>' : '') + (expired ? ' <span class="pill exp">已過期</span>' : '') + '</td><td>' + (c.tier_exp ? esc(c.tier_exp.replace(/-/g, '/')) + (soonx ? ' <span class="pill exp">快到期</span>' : '') : '—') + '</td><td class="num">' + (c.bookings_upcoming || 0) + '</td><td class="num">' + (c.bookings_total || 0) + '</td><td class="num">' + money(c.spent) + '</td><td>' + fmtTime(c.last_sign_in_at) + '</td></tr>';
+    }).join('') + '</tbody></table>';
+}
+$('q').addEventListener('input', renderCustomers);
+$('filter').addEventListener('change', renderCustomers);
+$('custKpis').addEventListener('click', (e) => { const b = e.target.closest('[data-f]'); if (b) { $('filter').value = b.dataset.f; renderCustomers(); } });
+$('custTable').addEventListener('click', (e) => { const r = e.target.closest('tr[data-id]'); if (r) openCustomer(r.dataset.id); });
+
+let cur = null, curBookings = [];
+const extend = (c, k) => { const base = c.tier_exp && c.tier_exp >= today() ? c.tier_exp : today(); const d = new Date(base + 'T00:00'); d.setMonth(d.getMonth() + TIERS[k].months); return ymd(d); };
+async function openCustomer(id) {
+  cur = Object.assign({}, customers.find((c) => c.id === id)); if (!cur.id) return;
+  renderCustForm([]); openDlg('dCust');
+  try { curBookings = await api.ofCustomer(id); } catch (e) { curBookings = []; }
+  renderBookingList();
+}
+function renderCustForm() {
+  const c = cur;
+  $('custForm').innerHTML =
+    '<h3>' + esc(c.name || '（未填姓名）') + '</h3><p class="note">' + esc(c.email) + '・註冊於 ' + fmtTime(c.created_at) + '・最後登入 ' + fmtTime(c.last_sign_in_at) + '</p>' +
+    (c.tier_request ? '<div class="reqbar"><span>客人申請：' + esc(TIERS[c.tier_request].n) + '（' + money(TIERS[c.tier_request].price) + '）</span><button class="btn sm blue" type="button" data-approve="1">已收款，開通</button><button class="btn sm line" type="button" data-reject="1" style="background:#fff">拒絕申請</button></div>' : '') +
+    '<div class="grid2"><label class="f">姓名<input id="cName" maxlength="40" value="' + esc(c.name) + '"></label><label class="f">手機<input id="cPhone" maxlength="20" inputmode="tel" value="' + esc(c.phone) + '"></label></div>' +
+    '<div class="box"><div class="grid2"><label class="f">會員等級<select id="cTier">' + Object.keys(TIERS).map((k) => '<option value="' + k + '"' + (c.tier === k ? ' selected' : '') + '>' + TIERS[k].n + '</option>').join('') + '</select></label><label class="f">到期日<input id="cExp" type="date" value="' + esc(c.tier_exp || '') + '"></label></div>' +
+    '<div class="row">' + ['m', 'q', 'y'].map((k) => '<button class="btn sm line" type="button" data-ext="' + k + '">' + (c.tier === k ? '續' : '開通') + TIERS[k].n.slice(0, 2) + '</button>').join('') + '</div><p class="note" id="tierHint">續約會從目前到期日往後加；已過期就從今天開始算。</p></div>' +
+    '<label class="f">館方備註<textarea id="cNote" maxlength="500">' + esc(c.note) + '</textarea></label>' +
+    '<div><h3 style="font-size:17px;margin-bottom:8px">預約紀錄</h3><ul class="blist" id="cBookings"><li>載入中…</li></ul></div>' +
+    '<p class="err" id="cErr"></p><div class="foot"><button class="btn line" type="button" data-close="1">關閉</button><button class="btn blue" type="submit">儲存</button></div>';
+}
+function renderBookingList() {
+  const now = new Date();
+  $('cBookings').innerHTML = curBookings.length ? curBookings.map((b) => {
+    const fut = new Date(b.date + 'T' + pad(b.hour) + ':00') > now;
+    return '<li><span>' + fmtDate(b.date) + ' ' + pad(b.hour) + ':00・場' + b.court + '・' + money(b.price) + '</span><span class="pill">' + STATUS[b.status] + '</span>' + (b.status === 'booked' && fut ? '<button class="btn sm red" type="button" data-bcancel="' + b.id + '">取消</button>' : '') + '</li>';
+  }).join('') : '<li>還沒有預約紀錄</li>';
+}
+$('custForm').addEventListener('click', async (e) => {
+  const t = e.target;
+  if (t.closest('[data-close]')) return $('dCust').close();
+  const ext = t.closest('[data-ext]');
+  if (ext) { const k = ext.dataset.ext; $('cTier').value = k; $('cExp').value = extend(Object.assign({}, cur, { tier_exp: cur.tier === k ? cur.tier_exp : null }), k); $('tierHint').textContent = '已設為' + TIERS[k].n + '，到期日 ' + $('cExp').value.replace(/-/g, '/') + '，按「儲存」生效。'; return; }
+  if (t.closest('[data-approve]')) { const k = cur.tier_request; $('cTier').value = k; $('cExp').value = extend(Object.assign({}, cur, { tier_exp: cur.tier === k ? cur.tier_exp : null }), k); cur.approve = true; t.closest('.reqbar').innerHTML = '<span>將開通' + esc(TIERS[k].n) + '至 ' + esc($('cExp').value.replace(/-/g, '/')) + '，按「儲存」生效</span>'; return; }
+  if (t.closest('[data-reject]')) { cur.reject = true; t.closest('.reqbar').innerHTML = '<span>將拒絕這筆申請，按「儲存」生效</span>'; return; }
+  const bc = t.closest('[data-bcancel]');
+  if (bc) {
+    if (bc.dataset.sure !== '1') { bc.dataset.sure = '1'; bc.textContent = '確認取消'; return; }
+    try { await api.setStatus([+bc.dataset.bcancel], 'cancelled'); curBookings = await api.ofCustomer(cur.id); renderBookingList(); toast('已取消這筆預約'); } catch (ex) { toast(errMsg(ex)); }
+  }
+});
+$('custForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const tierV = $('cTier').value, exp = $('cExp').value;
+  if (tierV !== 'none' && !exp) return ($('cErr').textContent = '有會員等級時請填到期日');
+  const patch = { name: $('cName').value.trim(), phone: $('cPhone').value.trim(), note: $('cNote').value.trim(), tier: tierV, tier_exp: tierV === 'none' ? null : exp };
+  if (cur.approve || cur.reject || (cur.tier_request && tierV === cur.tier_request && exp !== cur.tier_exp)) patch.tier_request = null;
+  try { await api.saveCustomer(cur.id, patch); $('dCust').close(); toast('已儲存 ' + (patch.name || '客人') + ' 的資料'); loadCustomers(); }
+  catch (ex) { $('cErr').textContent = errMsg(ex); }
+});
+
+// ---------- 場地總覽 ----------
+async function loadBoard() {
+  $('boardDate').value = boardDs;
+  const d = new Date(boardDs + 'T00:00');
+  $('boardTitle').textContent = (d.getMonth() + 1) + '/' + d.getDate() + '（週' + WK[d.getDay()] + '）場地總覽';
+  $('board').innerHTML = '<div class="empty">載入場地中…</div>';
+  try { dayRows = await api.day(boardDs); } catch (e) { $('board').innerHTML = '<div class="empty">' + esc(errMsg(e)) + '</div>'; return; }
+  if (!customers.length) { try { customers = await api.customers(); $('custList').innerHTML = customers.map((c) => '<option value="' + esc(c.name + ' ' + c.phone) + '"></option>').join(''); } catch (e) { /* 代客預約時再提示 */ } }
+  renderBoard();
+}
+function renderBoard() {
+  const map = {}; dayRows.forEach((b) => { map[b.court + '|' + b.hour] = b; });
+  const nowH = boardDs === today() ? new Date().getHours() : boardDs < today() ? 24 : -1;
+  let html = '<div class="board"><div class="h"></div>' + COURTS.map((c) => '<div class="h">場 ' + c + '</div>').join('');
+  for (let h = 0; h < 24; h++) {
+    html += '<div class="t">' + pad(h) + ':00</div>';
+    COURTS.forEach((c) => {
+      const b = map[c + '|' + h], pastc = h < nowH ? ' past' : '';
+      if (!b) html += '<button type="button" class="slot' + pastc + '" data-add="' + c + '|' + h + '" aria-label="場' + c + ' ' + pad(h) + ':00 空場，代客預約">＋</button>';
+      else {
+        const cls = b.status !== 'booked' ? b.status : b.source === 'counter' ? 'counter' : 'booked';
+        html += '<button type="button" class="slot ' + cls + pastc + '" data-bid="' + b.id + '" aria-label="場' + c + ' ' + pad(h) + ':00 ' + esc(whoOf(b)) + ' ' + STATUS[b.status] + '"><b>' + esc(whoOf(b)) + '</b>' + (b.status === 'booked' ? money(b.price) : STATUS[b.status]) + '</button>';
+      }
+    });
+  }
+  $('board').innerHTML = html + '</div>';
+  const used = dayRows.length, rev = dayRows.filter((b) => b.status !== 'noshow').reduce((a, b) => a + b.price, 0);
+  $('boardTitle').textContent = $('boardTitle').textContent.replace(/・.*$/, '') + '・' + used + ' 小時・' + money(rev);
+}
+const moveDay = (n) => { boardDs = addDays(boardDs, n); loadBoard(); };
+$('prevDay').addEventListener('click', () => moveDay(-1));
+$('nextDay').addEventListener('click', () => moveDay(1));
+$('today').addEventListener('click', () => { boardDs = today(); loadBoard(); });
+$('boardDate').addEventListener('change', () => { if ($('boardDate').value) { boardDs = $('boardDate').value; loadBoard(); } });
+
+let slotCtx = null;
+$('board').addEventListener('click', (e) => {
+  const add = e.target.closest('[data-add]'), bk = e.target.closest('[data-bid]');
+  if (add) { const [c, h] = add.dataset.add.split('|').map(Number); slotCtx = { mode: 'add', court: c, hour: h }; renderSlotAdd(); openDlg('dSlot'); }
+  if (bk) { slotCtx = { mode: 'view', b: dayRows.find((x) => String(x.id) === bk.dataset.bid) }; renderSlotView(); openDlg('dSlot'); }
+});
+function renderSlotView() {
+  const b = slotCtx.b;
+  $('slotForm').innerHTML = '<h3>場 ' + b.court + '・' + pad(b.hour) + ':00–' + pad(b.hour + 1) + ':00</h3>' +
+    '<div class="box"><div><b>' + esc(whoOf(b)) + '</b> ' + (b.user_id ? '' : '<span class="pill">櫃檯登記</span>') + '</div><div class="sub">' + esc(phoneOf(b) || '沒有電話') + '・' + money(b.price) + '・' + STATUS[b.status] + '</div></div>' +
+    '<p class="note">開打後可以標記「已完成」或「未到」；取消後這個時段會重新開放給客人預約。</p>' +
+    '<div class="foot"><button class="btn line" type="button" data-close="1">關閉</button>' + (b.status !== 'done' ? '<button class="btn line" type="button" data-st="done">已完成</button>' : '') + (b.status !== 'noshow' ? '<button class="btn line" type="button" data-st="noshow">未到</button>' : '') + (b.status !== 'booked' ? '<button class="btn line" type="button" data-st="booked">改回已預約</button>' : '') + '<button class="btn red" type="button" data-st="cancelled">取消預約</button></div><p class="err" id="sErr"></p>';
+}
+function renderSlotAdd() {
+  const { court, hour } = slotCtx;
+  $('slotForm').innerHTML = '<h3>代客預約・場 ' + court + '・' + pad(hour) + ':00</h3>' +
+    '<label class="f">會員（輸入姓名或電話搜尋）<input id="sCust" list="custList" placeholder="留空則登記為散客" autocomplete="off"></label>' +
+    '<div class="grid2"><label class="f">散客姓名<input id="sGuest" maxlength="30" placeholder="例如：張先生"></label><label class="f">散客電話<input id="sGuestPhone" maxlength="20" inputmode="tel"></label></div>' +
+    '<div class="grid2"><label class="f">連續時數<select id="sHours">' + [1, 2, 3, 4].filter((n) => hour + n <= 24).map((n) => '<option value="' + n + '">' + n + ' 小時（到 ' + pad(hour + n) + ':00）</option>').join('') + '</select></label><label class="f">每小時價格<input id="sPrice" type="number" min="0" step="10" inputmode="numeric" value="' + basePrice(boardDs, hour) + '"></label></div>' +
+    '<p class="err" id="sErr"></p><div class="foot"><button class="btn line" type="button" data-close="1">取消</button><button class="btn blue" type="submit">登記預約</button></div>';
+}
+$('slotForm').addEventListener('click', async (e) => {
+  if (e.target.closest('[data-close]')) return $('dSlot').close();
+  const st = e.target.closest('[data-st]'); if (!st) return;
+  if (st.dataset.st === 'cancelled' && st.dataset.sure !== '1') { st.dataset.sure = '1'; st.textContent = '再按一次確認取消'; return; }
+  try { await api.setStatus([slotCtx.b.id], st.dataset.st); $('dSlot').close(); toast('已更新為「' + STATUS[st.dataset.st] + '」'); loadBoard(); }
+  catch (ex) { $('sErr').textContent = errMsg(ex); }
+});
+$('slotForm').addEventListener('submit', async (e) => {
+  e.preventDefault(); if (slotCtx.mode !== 'add') return;
+  const q = $('sCust').value.trim(), cu = q ? customers.find((c) => (c.name + ' ' + c.phone) === q || c.phone === q || c.name === q) : null;
+  const guest = $('sGuest').value.trim(), n = +$('sHours').value, price = Math.max(0, Math.round(+$('sPrice').value || 0));
+  if (q && !cu) return ($('sErr').textContent = '找不到這位會員，請從清單選擇，或改填散客姓名');
+  if (!cu && !guest) return ($('sErr').textContent = '請選擇會員或填寫散客姓名');
+  const rows = Array.from({ length: n }, (_, i) => ({ date: boardDs, court: slotCtx.court, hour: slotCtx.hour + i, price, source: 'counter', user_id: cu ? cu.id : null, guest_name: cu ? null : guest, guest_phone: cu ? null : $('sGuestPhone').value.trim() || null }));
+  try { await api.add(rows); $('dSlot').close(); toast('已登記 ' + (cu ? cu.name : guest) + ' 的 ' + n + ' 小時'); loadBoard(); }
+  catch (ex) { $('sErr').textContent = errMsg(ex); }
+});
+
+// ---------- 營運統計 ----------
+async function loadStats() {
+  if (!$('statMonth').value) $('statMonth').value = today().slice(0, 7);
+  const m = $('statMonth').value, from = m + '-01', d = new Date(from + 'T00:00'); d.setMonth(d.getMonth() + 1); d.setDate(0);
+  const to = ymd(d), t = today();
+  $('statKpis').innerHTML = '<div class="kpi"><b>…</b><span>載入中</span></div>';
+  let rows, list;
+  try { [rows, list] = await Promise.all([api.range(from, to), customers.length ? customers : api.customers()]); customers = list; }
+  catch (e) { $('statKpis').innerHTML = '<div class="kpi"><b>—</b><span>' + esc(errMsg(e)) + '</span></div>'; return; }
+  const paid = rows.filter((b) => b.status !== 'noshow'), todayRows = rows.filter((b) => b.date === t);
+  const days = d.getDate(), util = rows.length / (days * 24 * 8) * 100;
+  const noshow = rows.filter((b) => b.status === 'noshow').length;
+  $('statKpis').innerHTML = [
+    [money(paid.reduce((a, b) => a + b.price, 0)), m.replace('-', '/') + ' 場租營收'],
+    [rows.length + ' 小時', '本月預約時數'],
+    [util.toFixed(1) + '%', '本月場地使用率'],
+    [(from <= t && t <= to ? todayRows.length + ' 小時' : noshow + ' 次'), (from <= t && t <= to ? '今天預約時數' : '本月未到次數')]
+  ].map((k) => '<div class="kpi"><b>' + k[0] + '</b><span>' + k[1] + '</span></div>').join('');
+  const byH = Array(24).fill(0); rows.forEach((b) => byH[b.hour]++);
+  const groups = [['00–06', 0, 6], ['06–12', 6, 12], ['12–17', 12, 17], ['17–20', 17, 20], ['20–24', 20, 24]].map((g) => [g[0], byH.slice(g[1], g[2]).reduce((a, b) => a + b, 0)]);
+  const mx = Math.max(1, ...groups.map((g) => g[1]));
+  $('hourBars').innerHTML = groups.map((g) => '<div class="barrow"><span>' + g[0] + '</span><div class="track"><div class="fill" style="width:' + (g[1] / mx * 100).toFixed(1) + '%"></div></div><span class="v">' + g[1] + ' 小時</span></div>').join('');
+  const tc = { none: 0, m: 0, q: 0, y: 0 }; customers.forEach((c) => tc[tierNow(c)]++);
+  const tm = Math.max(1, ...Object.values(tc));
+  $('tierBars').innerHTML = ['y', 'q', 'm', 'none'].map((k) => '<div class="barrow"><span>' + TIERS[k].n + '</span><div class="track"><div class="fill" style="width:' + (tc[k] / tm * 100).toFixed(1) + '%;' + (k === 'none' ? 'background:var(--mute)' : '') + '"></div></div><span class="v">' + tc[k] + ' 人</span></div>').join('');
+}
+$('statMonth').addEventListener('change', loadStats);
+
+// ---------- 登入 ----------
+async function start() {
+  let me = null;
+  try { me = await api.me(); } catch (e) { me = null; }
+  const ok = me && me.is_admin;
+  $('loginView').hidden = !!ok; $('tabs').hidden = !ok; $('meBox').hidden = !ok;
+  if (!ok) {
+    if (me) $('lgErr').textContent = '這個帳號（' + (me.email || '') + '）沒有後台權限。請在 Supabase 把它設為管理員，或換一個帳號。';
+    if (!LIVE) { $('loginNote').textContent = '示範模式：還沒設定 Supabase，直接按「登入後台」就能看示範資料。'; }
+    ['vCust', 'vBoard', 'vStats'].forEach((v) => { $(v).hidden = true; });
+    return;
+  }
+  $('meName').textContent = me.name || me.email;
+  $('demoNote').hidden = LIVE;
+  show(view);
+}
+$('loginView').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const go = $('lgGo'); go.disabled = true; $('lgErr').textContent = '';
+  try {
+    if (LIVE) await api.signIn($('lgEmail').value.trim().toLowerCase(), $('lgPw').value);
+    else demo.me = async () => ({ id: 'admin', name: '示範館方', email: 'admin@example.com', is_admin: true });
+    $('lgPw').value = ''; await start();
+  } catch (ex) { $('lgErr').textContent = errMsg(ex); } finally { go.disabled = false; }
+});
+document.querySelector('.sso').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-sso]'); if (!b) return;
+  if (!LIVE) { $('loginView').dispatchEvent(new Event('submit', { cancelable: true })); return; }
+  b.disabled = true;
+  const { error } = await sb.auth.signInWithOAuth({ provider: b.dataset.sso, options: { redirectTo: location.origin + location.pathname } });
+  if (error) { $('lgErr').textContent = /not enabled|Unsupported/.test(error.message) ? '這個登入方式還沒在 Supabase 開啟' : errMsg(error); b.disabled = false; }
+});
+if (LIVE) sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_IN') setTimeout(start, 0); });
+$('logout').addEventListener('click', async () => { await api.signOut(); if (!LIVE) demo.me = async () => null; customers = []; await start(); });
+if (!LIVE) demo.me = async () => null;
+start();
+}
+</script>
+</body>
+</html>

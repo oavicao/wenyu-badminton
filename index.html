@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>文羽羽球館</title>
+<meta name="description" content="文羽羽球館：線上查看空場、直接預約，月繳、季繳、年繳會員享場租折扣與提前預約。">
+<meta name="theme-color" content="#2346c8">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="文羽羽球">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 運動館的爽快與俐落，一看就知道哪裡有空場
+   IDEA: 場館櫃檯那張「場地時段表」（8 面場、24 小時），搬到手機上可以直接點
+   PICTURE: 透視角度的羽球場與飛行中的羽球；預約格子表本身就是主角
+   COLOUR and TYPE: 球場鈷藍為底色、白色場線、羽球螢光黃當重點；Noto Sans TC 900 標題
+   LAYOUT: 頂部品牌＋場景，接著日期列與場地格子表，會員方案、我的預約、場館資訊、加到主畫面 */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0f22);--ink:light-dark(#0e1326,#eef1fb);--mute:light-dark(#5a6178,#9aa3c0);--line:light-dark(#e3e6f0,#1f2747);--soft:light-dark(#f1f4fd,#121a36);--court:light-dark(#2346c8,#3a5ce0);--court2:light-dark(#1a389f,#2a46b8);--lime:#d4f04c;--limeink:#1b2200;--busy:light-dark(#e9ebf2,#1a2140);--danger:light-dark(#c42b2b,#ff7b7b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip;padding-bottom:calc(64px + env(safe-area-inset-bottom))}
+h1,h2,h3{line-height:1.1;text-wrap:balance;margin:0}
+h2{font-size:clamp(28px,5vw,40px);font-weight:900}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
+.top{position:sticky;top:0;z-index:20;background:var(--court);color:#fff;display:flex;align-items:center;gap:12px;padding:10px max(5vw,16px)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:900;font-size:20px;text-decoration:none;color:#fff;margin-right:auto}
+.brand svg{width:34px;height:34px}
+.top nav{display:flex;gap:4px}
+.top nav a{color:#fff;text-decoration:none;padding:10px 12px;border-radius:8px;font-weight:500}
+.top nav a:hover{background:#ffffff22}
+.who{border:0;background:var(--lime);color:var(--limeink);font-weight:700;border-radius:999px;padding:10px 16px;min-height:44px;white-space:nowrap}
+.hero{background:var(--court);color:#fff;padding:clamp(24px,4vw,56px) max(5vw,16px) 0;overflow:hidden}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:24px;align-items:end}
+.hero h1{font-size:clamp(40px,7vw,64px);font-weight:900;letter-spacing:.02em}
+.hero p{font-size:17px;color:#dfe6ff;max-width:30em}
+.live{display:inline-flex;align-items:center;gap:10px;background:#ffffff1a;border-radius:999px;padding:8px 16px;margin:6px 0 18px;font-weight:500}
+.live b{color:var(--lime);font-size:22px}
+.cta{display:flex;gap:10px;flex-wrap:wrap;padding-bottom:clamp(24px,4vw,48px)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:12px;border:0;font-weight:700;text-decoration:none;font-size:16px}
+.btn.lime{background:var(--lime);color:var(--limeink)}
+.btn.ghost{background:transparent;color:#fff;box-shadow:inset 0 0 0 2px #ffffff88}
+.btn.blue{background:var(--court);color:#fff}
+.btn.line{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.scene{width:100%;aspect-ratio:16/10;display:block}
+.shuttle{animation:fly 5s ease-in-out infinite}
+@keyframes fly{0%,100%{transform:translate(0,0) rotate(-18deg)}50%{transform:translate(-24px,-14px) rotate(-10deg)}}
+.head{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+.head p{margin:6px 0 0;color:var(--mute)}
+.dates{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 12px}
+.dates button{flex:none;scroll-snap-align:start;width:64px;min-height:68px;border-radius:12px;border:1px solid var(--line);background:var(--bg);display:grid;place-content:center;gap:0;line-height:1.25;position:relative}
+.dates button small{color:var(--mute);font-size:13px}
+.dates button b{font-size:18px}
+.dates button[aria-pressed=true]{background:var(--court);color:#fff;border-color:var(--court)}
+.dates button[aria-pressed=true] small{color:#dfe6ff}
+.dates button.lock{opacity:.5}
+.dates button.lock::after{content:"";position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:2px;background:var(--mute)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--mute);margin:4px 0 12px}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px;border:1px solid var(--line)}
+.gwrap{overflow-x:auto;border-radius:16px}.grid{display:grid;grid-template-columns:52px repeat(8,minmax(40px,1fr));gap:4px;background:var(--soft);padding:8px;border-radius:16px;min-width:390px}
+.segs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}.segs button{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--bg);font-weight:500}.segs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}.segs small{color:var(--mute);margin-left:4px}.segs button[aria-pressed=true] small{color:inherit;opacity:.7}
+.grid .h{font-size:13px;font-weight:700;text-align:center;padding:6px 0;color:var(--mute)}
+.grid .t{font-size:13px;color:var(--mute);display:flex;align-items:center;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cell{min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);font-size:13px;color:var(--mute);padding:0;font-variant-numeric:tabular-nums}
+.cell:hover:not(:disabled){border-color:var(--court)}
+.cell.busy{background:repeating-linear-gradient(135deg,var(--busy) 0 6px,transparent 6px 10px);color:transparent;border-color:transparent}
+.cell.past{background:transparent;color:transparent;border-style:dashed}
+.cell.sel{background:var(--lime);color:var(--limeink);font-weight:700;border-color:var(--lime)}
+.cell.mine{background:var(--court);color:#fff;font-weight:700;border-color:var(--court)}
+.lockmsg{background:var(--soft);border-radius:16px;padding:28px;text-align:center}
+.bar{position:sticky;bottom:calc(72px + env(safe-area-inset-bottom));margin-top:14px;background:var(--ink);color:var(--bg);border-radius:16px;padding:14px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;box-shadow:0 10px 30px #0003}
+.bar[hidden]{display:none}
+.bar .sum{margin-right:auto;font-size:15px}
+.bar .sum b{font-size:22px;white-space:nowrap}
+.bar .sum s{opacity:.6;margin-left:6px;white-space:nowrap}
+.plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.plan{border:1px solid var(--line);border-radius:18px;padding:22px;display:flex;flex-direction:column;gap:10px;background:var(--bg)}
+.plan.hot{border:2px solid var(--court)}
+.plan h3{font-size:20px}
+.plan .p{font-size:34px;font-weight:900;white-space:nowrap}
+.plan .p small{font-size:15px;font-weight:500;color:var(--mute)}
+.plan ul{margin:0;padding-left:1.2em;color:var(--mute)}
+.plan .btn{margin-top:auto}
+.tag{align-self:flex-start;background:var(--lime);color:var(--limeink);font-size:13px;font-weight:700;border-radius:999px;padding:2px 10px}
+.card{background:linear-gradient(135deg,var(--court),var(--court2));color:#fff;border-radius:20px;padding:22px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;max-width:520px;margin-bottom:22px;position:relative;overflow:hidden}
+.card::after{content:"";position:absolute;right:-40px;bottom:-60px;width:180px;height:180px;border:2px solid #ffffff33;border-radius:50%}
+.card .tier{font-size:26px;font-weight:900}
+.card .meta{color:#dfe6ff;font-size:15px}
+.card .chip{align-self:start;background:var(--lime);color:var(--limeink);font-weight:700;border-radius:999px;padding:4px 12px;font-size:14px;white-space:nowrap}
+.mine-list{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.mine-list li{display:flex;gap:12px;align-items:center;flex-wrap:wrap;border:1px solid var(--line);border-radius:14px;padding:12px 16px}
+.mine-list .when{font-weight:700;margin-right:auto}
+.mine-list small{color:var(--mute);display:block;font-weight:400}
+.linkbtn{background:none;border:0;color:var(--danger);font-weight:700;min-height:44px;padding:0 8px}
+.empty{color:var(--mute);background:var(--soft);border-radius:14px;padding:18px}
+.info{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.info div{background:var(--soft);border-radius:16px;padding:20px}
+.info h3{font-size:17px;margin-bottom:8px}
+.info p{margin:0;color:var(--mute)}
+.note{font-size:13px;color:var(--mute);margin-top:12px}
+.install{background:var(--lime);color:var(--limeink)}
+.install .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:center}
+.install ol{margin:0;padding-left:1.3em}
+.install .btn{background:var(--limeink);color:var(--lime)}
+footer{padding:28px max(5vw,16px);color:var(--mute);font-size:14px;text-align:center}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;display:none;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabs a{flex:1;text-align:center;text-decoration:none;color:var(--mute);font-size:13px;padding:8px 0;min-height:56px;display:grid;place-content:center;gap:2px}
+.tabs a svg{width:22px;height:22px;margin:0 auto}
+dialog{border:0;border-radius:20px;padding:0;width:min(420px,calc(100vw - 32px));background:var(--bg);color:var(--ink);box-shadow:0 20px 60px #0005}
+dialog::backdrop{background:#0a0f22aa}
+.dlg{padding:24px;display:grid;gap:14px}
+.dlg h3{font-size:22px}
+label.f{display:grid;gap:6px;font-weight:500;font-size:15px}
+label.f input{font-size:16px;min-height:48px;border:1px solid var(--line);border-radius:12px;padding:0 14px;background:var(--soft)}
+.row{display:flex;gap:10px}
+.row>*{flex:1}
+.modes{display:flex;gap:6px;background:var(--soft);border-radius:12px;padding:4px}.modes button{flex:1;border:0;background:transparent;border-radius:9px;min-height:44px;font-weight:700;color:var(--mute)}.modes button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 4px #0002}
+.sso{display:grid;gap:10px}.sso button{min-height:48px;border-radius:12px;font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;gap:10px}.sso .g{background:#fff;color:#1f1f1f;border:1px solid #c7c9d1}.sso .a{background:#000;color:#fff;border:1px solid #000}.or{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:13px}.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.err{color:var(--danger);font-size:14px;min-height:1.2em;margin:0}
+.toast{position:fixed;left:50%;top:76px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;z-index:50;font-weight:500;max-width:calc(100vw - 32px);opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+@media(max-width:860px){.plans,.info{grid-template-columns:minmax(0,1fr)}.install .wrap{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){.top nav{display:none}.tabs{display:flex}.hero .wrap{grid-template-columns:minmax(0,1fr)}.scene{order:-1;aspect-ratio:16/8}.cta{padding-bottom:28px}}
+@media(max-width:420px){.grid{grid-template-columns:40px repeat(8,minmax(34px,1fr));gap:3px;padding:6px;min-width:0}.cell{font-size:11px}.grid .t{font-size:11px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#top" aria-label="文羽羽球館 首頁">
+    <svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#fff"/><path d="M13 8h14l-4 18h-6z" fill="#2346c8"/><circle cx="20" cy="29" r="5" fill="#d4f04c" stroke="#2346c8" stroke-width="1.5"/></svg>
+    文羽羽球館
+  </a>
+  <nav aria-label="主選單"><a href="#book">場地預約</a><a href="#member">會員方案</a><a href="#info">場館資訊</a><a href="#app">加到主畫面</a></nav>
+  <button class="who" id="who" type="button">登入／註冊</button>
+</header>
+
+<section class="hero" id="top">
+  <div class="wrap">
+    <div>
+      <h1>文羽羽球館</h1>
+      <p>週一到週日 24 小時營業，8 面場地隨時查空檔，選好時段直接預約。加入月繳、季繳或年繳會員，場租更省，還能提早搶場。</p>
+      <div class="live">今天還有 <b id="freeCount">0</b> 個空時段</div>
+      <div class="cta"><a class="btn lime" href="#book">立即預約場地</a><a class="btn ghost" href="#member">加入會員</a></div>
+    </div>
+    <svg class="scene" viewBox="0 0 640 400" aria-label="羽球場與飛行中的羽球插圖" role="img">
+      <defs><linearGradient id="fl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a5ce0"/><stop offset="1" stop-color="#1a389f"/></linearGradient></defs>
+      <polygon points="170,150 470,150 640,400 0,400" fill="url(#fl)"/>
+      <polygon points="170,150 470,150 476,158 164,158" fill="#ffffff22"/>
+      <g fill="none" stroke="#fff" stroke-width="3" opacity=".9">
+        <polygon points="190,160 450,160 600,400 40,400"/>
+        <line x1="320" y1="160" x2="320" y2="400"/>
+        <line x1="207" y1="186" x2="433" y2="186"/>
+        <line x1="150" y1="250" x2="490" y2="250"/>
+        <line x1="208" y1="160" x2="78" y2="400"/><line x1="432" y1="160" x2="562" y2="400"/>
+      </g>
+      <rect x="120" y="262" width="400" height="8" fill="#0e1326" opacity=".35"/>
+      <g stroke="#fff" stroke-width="2"><line x1="118" y1="200" x2="118" y2="270"/><line x1="522" y1="200" x2="522" y2="270"/></g>
+      <path d="M118 202 L522 202 L522 236 L118 236 Z" fill="#ffffff18" stroke="#fff" stroke-width="2"/>
+      <g stroke="#ffffff55" stroke-width="1">
+        <path d="M118 213H522M118 224H522"/><path d="M160 202v34M200 202v34M240 202v34M280 202v34M320 202v34M360 202v34M400 202v34M440 202v34M480 202v34"/>
+      </g>
+      <path d="M90 330 Q 300 20 500 110" fill="none" stroke="#d4f04c" stroke-width="3" stroke-dasharray="2 12" stroke-linecap="round" opacity=".8"/>
+      <g class="shuttle" style="transform-origin:500px 110px">
+        <g transform="translate(500 110) rotate(35)">
+          <path d="M-22 -50 L22 -50 L9 0 L-9 0 Z" fill="#fff"/>
+          <path d="M-13 -50 L-5 0M0 -50V0M13 -50 L5 0M-20 -34H20" stroke="#2346c8" stroke-width="2"/>
+          <ellipse cx="0" cy="8" rx="11" ry="12" fill="#d4f04c"/>
+          <ellipse cx="-3" cy="5" rx="4" ry="5" fill="#fff" opacity=".6"/>
+        </g>
+      </g>
+    </svg>
+  </div>
+</section>
+
+<section class="band" id="book">
+  <div class="wrap">
+    <div class="head">
+      <div><h2>場地預約</h2><p id="ruleTxt">每格 1 小時，可連選多格。平日 00:00–17:00 NT$300／小時，17:00–24:00 與假日全天 NT$450／小時。</p></div>
+    </div>
+    <p class="note" id="modeNote" hidden style="margin:-6px 0 12px"></p>
+    <div class="dates" id="dates" aria-label="選擇日期"></div>
+    <div class="legend"><span><i></i>可預約</span><span><i style="background:var(--lime);border-color:var(--lime)"></i>已選擇</span><span><i style="background:var(--court);border-color:var(--court)"></i>我的預約</span><span><i style="background:repeating-linear-gradient(135deg,var(--busy) 0 4px,transparent 4px 7px)"></i>已被預約</span></div>
+    <div class="segs" id="segs" aria-label="選擇時段"></div>
+    <div id="board"></div>
+    <div class="bar" id="bar" hidden>
+      <div class="sum" id="sum"></div>
+      <button class="btn line" id="clear" type="button" style="color:inherit;box-shadow:inset 0 0 0 2px #ffffff55">清除</button>
+      <button class="btn lime" id="confirm" type="button">確認預約</button>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="member" style="background:var(--soft)">
+  <div class="wrap">
+    <div class="head"><div><h2>會員</h2><p>會員等級依繳費方式分為月繳、季繳、年繳，等級越高折扣越多、可以越早預約。</p></div></div>
+    <div id="me"></div>
+    <div class="plans" id="plans"></div>
+    <p class="note">價格與折扣為示範內容，正式上線前可依場館實際方案調整。</p>
+  </div>
+</section>
+
+<section class="band" id="mine">
+  <div class="wrap">
+    <div class="head"><div><h2>我的預約</h2><p>開打前 24 小時以上可以線上取消，24 小時內請直接聯絡櫃檯。</p></div></div>
+    <ul class="mine-list" id="mineList"></ul>
+  </div>
+</section>
+
+<section class="band" id="info" style="background:var(--soft)">
+  <div class="wrap">
+    <div class="head"><div><h2>場館資訊</h2></div></div>
+    <div class="info">
+      <div><h3>營業時間</h3><p>週一至週日 24 小時營業<br>深夜、清晨也能線上預約</p></div>
+      <div><h3>場地與設備</h3><p>8 面標準羽球場、PU 運動地板<br>提供租拍、販售羽球與飲料</p></div>
+      <div><h3>預約與取消</h3><p>非會員可預約 3 天內的場地<br>開打前 24 小時以上可免費取消</p></div>
+    </div>
+    <p class="note">場館資訊為示範內容，請換成文羽羽球館的實際地址、電話、設備與收費。</p>
+  </div>
+</section>
+
+<section class="band install" id="app">
+  <div class="wrap">
+    <div>
+      <h2>把文羽加到手機主畫面</h2>
+      <p>像 App 一樣一鍵打開，不用下載、不佔空間，隨時查空場。</p>
+      <button class="btn" id="installBtn" type="button" hidden>安裝到主畫面</button>
+      <p id="installed" hidden><b>已經從主畫面開啟，安裝完成。</b></p>
+    </div>
+    <div>
+      <p><b>iPhone（Safari）</b></p>
+      <ol><li>點下方工具列的「分享」按鈕</li><li>往下滑，選「加入主畫面」</li><li>按右上角「新增」</li></ol>
+      <p><b>Android（Chrome）</b></p>
+      <ol><li>點右上角「⋮」選單</li><li>選「加到主畫面」或「安裝應用程式」</li></ol>
+    </div>
+  </div>
+</section>
+
+<footer>© 文羽羽球館・網站製作 YC AXIOM</footer>
+
+<nav class="tabs" aria-label="快速選單">
+  <a href="#top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9H3z"/></svg>首頁</a>
+  <a href="#book"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>預約</a>
+  <a href="#mine"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 4h14v17l-7-4-7 4z"/></svg>我的預約</a>
+  <a href="#member"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>會員</a>
+</nav>
+
+<dialog id="login">
+  <form class="dlg" id="loginForm" novalidate>
+    <h3>登入文羽羽球館</h3>
+    <div class="sso"><button type="button" class="g" data-sso="google">使用 Google 登入</button><button type="button" class="a" data-sso="apple">使用 Apple 登入</button></div>
+    <div class="or">或用 Email</div>
+    <div class="modes" role="tablist"><button type="button" data-m="in" aria-pressed="true">登入</button><button type="button" data-m="up" aria-pressed="false">註冊新帳號</button></div>
+    <label class="f">Email<input id="lgEmail" type="email" autocomplete="email" placeholder="you@example.com"></label>
+    <label class="f">密碼<input id="lgPw" type="password" autocomplete="current-password" minlength="6" placeholder="至少 6 個字"></label>
+    <div id="upOnly" hidden style="display:grid;gap:14px">
+      <label class="f">姓名<input id="lgName" autocomplete="name" maxlength="20" placeholder="例如：王小明"></label>
+      <label class="f">手機號碼<input id="lgPhone" inputmode="numeric" autocomplete="tel" maxlength="10" placeholder="0912345678"></label>
+    </div>
+    <p class="err" id="lgErr" role="alert"></p>
+    <div class="row"><button class="btn line" type="button" id="lgCancel">取消</button><button class="btn blue" type="submit" id="lgGo">登入</button></div>
+  </form>
+</dialog>
+
+<dialog id="complete">
+  <form class="dlg" id="completeForm" novalidate>
+    <h3>補上你的聯絡資料</h3>
+    <p style="margin:0;color:var(--mute)">預約時館方需要聯絡你，請確認姓名並填上手機號碼。</p>
+    <label class="f">姓名<input id="cpName" autocomplete="name" maxlength="20"></label>
+    <label class="f">手機號碼<input id="cpPhone" inputmode="numeric" autocomplete="tel" maxlength="10" placeholder="0912345678"></label>
+    <p class="err" id="cpErr" role="alert"></p>
+    <div class="row"><button class="btn line" type="button" id="cpLater">稍後再填</button><button class="btn blue" type="submit">儲存</button></div>
+  </form>
+</dialog>
+
+<dialog id="profile">
+  <div class="dlg">
+    <h3 id="pfName"></h3>
+    <p id="pfInfo" style="margin:0;color:var(--mute)"></p>
+    <a class="btn line" id="pfAdmin" href="admin.html" hidden>進入管理後台</a>
+    <div class="row"><button class="btn line" type="button" id="pfClose">關閉</button><button class="btn blue" type="button" id="logout">登出</button></div>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const money = (n) => 'NT$' + Math.round(n).toLocaleString('en-US');
+const COURTS = [1, 2, 3, 4, 5, 6, 7, 8], OPEN = 0, CLOSE = 24, DAYS = 21, WK = '日一二三四五六';
+const TIERS = {
+  none: { n: '非會員', off: 1, adv: 3 },
+  m: { n: '月繳會員', price: 800, per: '月', months: 1, off: 0.9, adv: 7, perks: ['場租 9 折', '可預約 7 天內的場地', '免費租拍（每次 1 支）'] },
+  q: { n: '季繳會員', price: 2100, per: '季', months: 3, off: 0.85, adv: 14, perks: ['場租 85 折', '可預約 14 天內的場地', '免費租拍（每次 2 支）', '平均每月 NT$700'] },
+  y: { n: '年繳會員', price: 7800, per: '年', months: 12, off: 0.8, adv: 21, perks: ['場租 8 折', '可預約 21 天內的場地', '免費租拍與毛巾', '平均每月 NT$650'] }
+};
+
+// 資料：示範版存在這台裝置；正式版改接資料庫，所有人看到同一張場地表
+// ---------- 資料層：有填 config.js 就用 Supabase，沒填就是示範模式（資料只存在這台裝置） ----------
+const CFG = window.WENYU_CONFIG || {};
+const LIVE = !!(CFG.url && CFG.anonKey && window.supabase && window.supabase.createClient);
+const sb = LIVE ? window.supabase.createClient(CFG.url, CFG.anonKey) : null;
+
+const pad = (n) => (n < 10 ? '0' : '') + n;
+const ymd = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const dayAt = (i) => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + i); return d; };
+const isWeekend = (ds) => { const w = new Date(ds + 'T00:00').getDay(); return w === 0 || w === 6; };
+const peak = (ds, h) => isWeekend(ds) || h >= 17;
+const basePrice = (ds, h) => (peak(ds, h) ? 450 : 300);
+const past = (ds, h) => new Date(ds + 'T' + pad(h) + ':00') <= new Date();
+
+let user = null;        // { id, email, name, phone, tier, exp, request, admin }
+let myBookings = [];    // { id, date, court, hour, paid }
+let busy = {};          // 日期 → { taken:Set, mine:Set }
+const tier = () => (user && user.tier && user.tier !== 'none' && user.exp && user.exp >= ymd(new Date()) ? user.tier : 'none');
+
+const ERR = {
+  SLOT_TAKEN: '有時段剛被別人訂走了，請重新選擇', OUT_OF_RANGE: '這一天超出你可以預約的範圍', PAST_SLOT: '有時段已經過了',
+  NOT_LOGGED_IN: '請先登入', TOO_LATE: '開打前 24 小時內無法線上取消，請聯絡櫃檯', BAD_SLOTS: '一次最多預約 24 小時',
+  'Invalid login credentials': 'Email 或密碼不正確', 'Email not confirmed': '請先到信箱點確認信，再回來登入',
+  'User already registered': '這個 Email 已經註冊過，請直接登入',
+  'provider is not enabled': '這個登入方式還沒在 Supabase 開啟', 'Unsupported provider': '這個登入方式還沒在 Supabase 開啟'
+};
+const errMsg = (e) => { const m = (e && (e.message || e.error_description)) || String(e); for (const k in ERR) if (m.indexOf(k) >= 0) return ERR[k]; return '發生錯誤：' + m; };
+
+// 示範模式
+const KEY = 'wenyu-demo-v2';
+let mem = { acct: null, bookings: [], seq: 1 };
+try { const raw = localStorage.getItem(KEY); if (raw) mem = Object.assign(mem, JSON.parse(raw)); } catch (e) { /* 無法讀取就用空資料 */ }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) { /* 只留在這次開啟 */ } };
+const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967295; };
+const fake = (ds, c, h) => hash(ds + '|' + c + '|' + h) < (h < 6 ? 0.08 : h >= 18 || isWeekend(ds) ? 0.45 : 0.18);
+
+const demo = {
+  async session() { return mem.acct && mem.acct.on ? mem.acct.p : null; },
+  async signIn(email, pw) {
+    if (!mem.acct || mem.acct.email !== email) throw new Error('找不到這個帳號，請先註冊');
+    if (mem.acct.pw !== pw) throw new Error('Invalid login credentials');
+    mem.acct.on = true; save();
+  },
+  async signUp(email, pw, name, phone) {
+    mem.acct = { email, pw, on: true, p: { id: 'demo', email, name, phone, tier: 'none', exp: '', request: null, admin: true } };
+    mem.bookings = []; save(); return 'ok';
+  },
+  async signOut() { if (mem.acct) mem.acct.on = false; save(); },
+  async sso(provider) { // 示範：模擬第三方登入回來，還沒有手機號碼
+    const email = provider + '.user@example.com';
+    if (!mem.acct || mem.acct.email !== email) { mem.acct = { email, pw: null, on: true, p: { id: 'demo', email, name: provider === 'google' ? 'Google 使用者' : '', phone: '', tier: 'none', exp: '', request: null, admin: true } }; mem.bookings = []; }
+    mem.acct.on = true; save(); return 'done';
+  },
+  async updateProfile(name, phone) { Object.assign(mem.acct.p, { name, phone }); save(); },
+  async busy(ds) {
+    const taken = new Set(), mine = new Set();
+    for (let h = 0; h < 24; h++) COURTS.forEach((c) => { if (fake(ds, c, h)) taken.add(c + '|' + h); });
+    mem.bookings.filter((b) => b.date === ds).forEach((b) => { const k = b.court + '|' + b.hour; taken.add(k); mine.add(k); });
+    return { taken, mine };
+  },
+  async book(ds, slots) {
+    const off = TIERS[tier()].off;
+    if (slots.some((s) => fake(ds, s.court, s.hour) || mem.bookings.some((b) => b.date === ds && b.court === s.court && b.hour === s.hour))) throw new Error('SLOT_TAKEN');
+    slots.forEach((s) => mem.bookings.push({ id: mem.seq++, date: ds, court: s.court, hour: s.hour, paid: Math.round(basePrice(ds, s.hour) * off) }));
+    save(); return slots.length;
+  },
+  async mine() { return mem.bookings.slice(); },
+  async cancel(ids) {
+    const now = new Date();
+    if (mem.bookings.some((b) => ids.includes(b.id) && new Date(b.date + 'T' + pad(b.hour) + ':00') - now < 864e5)) throw new Error('TOO_LATE');
+    mem.bookings = mem.bookings.filter((b) => !ids.includes(b.id)); save();
+  },
+  async requestTier(k) { // 示範：直接開通，正式版由館方在後台確認付款後開通
+    const p = mem.acct.p, today = ymd(new Date());
+    const from = p.tier === k && p.exp >= today ? new Date(p.exp + 'T00:00') : new Date();
+    from.setMonth(from.getMonth() + TIERS[k].months);
+    p.tier = k; p.exp = ymd(from); save();
+    return '示範模式直接開通' + TIERS[k].n + '，有效至 ' + p.exp.replace(/-/g, '/');
+  }
+};
+
+const live = {
+  async session() {
+    const { data } = await sb.auth.getSession();
+    if (!data.session) return null;
+    const { data: p, error } = await sb.from('profiles').select('*').eq('id', data.session.user.id).maybeSingle();
+    if (error) throw error;
+    const meta = data.session.user.user_metadata || {};
+    if (!p) return { id: data.session.user.id, email: data.session.user.email, name: meta.full_name || meta.name || '', phone: '', tier: 'none', exp: '', request: null, admin: false };
+    return { id: p.id, email: p.email, name: p.name || meta.full_name || meta.name || '', phone: p.phone, tier: p.tier, exp: p.tier_exp || '', request: p.tier_request, admin: p.is_admin };
+  },
+  async signIn(email, pw) { const { error } = await sb.auth.signInWithPassword({ email, password: pw }); if (error) throw error; },
+  async signUp(email, pw, name, phone) {
+    const { data, error } = await sb.auth.signUp({ email, password: pw, options: { data: { name, phone }, emailRedirectTo: location.href.split('#')[0] } });
+    if (error) throw error;
+    if (data.user && Array.isArray(data.user.identities) && !data.user.identities.length) throw new Error('User already registered');
+    return data.session ? 'ok' : 'confirm';
+  },
+  async signOut() { await sb.auth.signOut(); },
+  async sso(provider) {
+    const { error } = await sb.auth.signInWithOAuth({ provider, options: { redirectTo: location.origin + location.pathname } });
+    if (error) throw error; return 'redirect';
+  },
+  async updateProfile(name, phone) { const { error } = await sb.rpc('update_my_profile', { p_name: name, p_phone: phone }); if (error) throw error; },
+  async busy(ds) {
+    const { data, error } = await sb.rpc('busy_slots', { d: ds });
+    if (error) throw error;
+    const taken = new Set(), mine = new Set();
+    (data || []).forEach((r) => { const k = r.court + '|' + r.hour; taken.add(k); if (r.mine) mine.add(k); });
+    return { taken, mine };
+  },
+  async book(ds, slots) { const { data, error } = await sb.rpc('book_slots', { d: ds, slots }); if (error) throw error; return data; },
+  async mine() {
+    const { data, error } = await sb.from('bookings').select('id,date,court,hour,price').eq('user_id', user.id).eq('status', 'booked').gte('date', ymd(dayAt(-1))).order('date').order('hour');
+    if (error) throw error;
+    return (data || []).map((b) => ({ id: b.id, date: b.date, court: b.court, hour: b.hour, paid: b.price }));
+  },
+  async cancel(ids) { const { error } = await sb.rpc('cancel_my_bookings', { ids }); if (error) throw error; },
+  async requestTier(k) { const { error } = await sb.rpc('request_tier', { t: k }); if (error) throw error; user.request = k; return '已送出' + TIERS[k].n + '申請，到櫃檯付款後館方會幫你開通'; }
+};
+const api = LIVE ? live : demo;
+
+const slot = (ds) => busy[ds];
+const mine = (ds, c, h) => !!(slot(ds) && slot(ds).mine.has(c + '|' + h));
+const others = (ds, c, h) => !!(slot(ds) && slot(ds).taken.has(c + '|' + h) && !mine(ds, c, h));
+async function loadBusy(ds) { busy[ds] = await api.busy(ds); return busy[ds]; }
+
+let day = 0, sel = new Set();
+const SEGS = [{ n: '深夜', a: 0, b: 6 }, { n: '上午', a: 6, b: 12 }, { n: '下午', a: 12, b: 18 }, { n: '晚上', a: 18, b: 24 }];
+let seg = -1;
+const autoSeg = () => { const h = day === 0 ? new Date().getHours() + 1 : 18; const i = SEGS.findIndex((x) => h >= x.a && h < x.b); return i < 0 ? 3 : i; };
+const curDs = () => ymd(dayAt(day));
+const lockMsg = (title, body, extra) => '<div class="lockmsg"><h3 style="font-size:22px;margin-bottom:8px">' + title + '</h3><p style="color:var(--mute);margin:0' + (extra ? ' 0 16px' : '') + '">' + body + '</p>' + (extra || '') + '</div>';
+
+function renderSegs() {
+  const ds = curDs();
+  $('segs').innerHTML = SEGS.map((x, i) => { let n = 0; for (let h = x.a; h < x.b; h++) COURTS.forEach((c) => { if (!past(ds, h) && !others(ds, c, h) && !mine(ds, c, h)) n++; }); return '<button type="button" data-s="' + i + '" aria-pressed="' + (i === seg) + '">' + x.n + '<small>' + pad(x.a) + '–' + pad(x.b) + '・空 ' + n + '</small></button>'; }).join('');
+}
+
+function renderDates() {
+  const adv = TIERS[tier()].adv;
+  $('dates').innerHTML = Array.from({ length: DAYS }, (_, i) => {
+    const d = dayAt(i), lock = i >= adv;
+    return '<button type="button" data-i="' + i + '" aria-pressed="' + (i === day) + '"' + (lock ? ' class="lock" aria-label="' + (d.getMonth() + 1) + '/' + d.getDate() + '，會員才能預約"' : '') + '><small>' + (i === 0 ? '今天' : '週' + WK[d.getDay()]) + '</small><b>' + (d.getMonth() + 1) + '/' + d.getDate() + '</b></button>';
+  }).join('');
+}
+
+function renderBoard() {
+  const ds = curDs(), t = tier();
+  if (day >= TIERS[t].adv) {
+    const need = Object.keys(TIERS).filter((k) => k !== 'none' && TIERS[k].adv > day).map((k) => TIERS[k].n).join('、');
+    $('board').innerHTML = lockMsg('這一天還沒開放給你預約', esc(TIERS[t].n) + '可以預約 ' + TIERS[t].adv + ' 天內的場地。加入' + esc(need) + '就能提早預約這一天。', '<a class="btn blue" href="#member">看會員方案</a>');
+    $('segs').innerHTML = ''; sel.clear(); renderBar(); return;
+  }
+  if (!slot(ds)) {
+    $('board').innerHTML = lockMsg('正在載入場地…', '請稍候');
+    loadBusy(ds).then(() => { if (curDs() === ds) renderBoard(); })
+      .catch((e) => { if (curDs() === ds) $('board').innerHTML = lockMsg('場地表載入失敗', esc(errMsg(e)), '<button class="btn blue" type="button" data-retry="1">重新載入</button>'); });
+    return;
+  }
+  let html = '<div class="grid" role="grid" aria-label="' + ds + ' 場地時段表"><div class="h"></div>' + COURTS.map((c) => '<div class="h">場' + c + '</div>').join('');
+  if (seg < 0) seg = autoSeg();
+  renderSegs();
+  const S = SEGS[seg], first = Math.max(S.a, day === 0 ? new Date().getHours() + 1 : 0);
+  if (first >= S.b) { $('board').innerHTML = lockMsg('這個時段今天已經結束', '請選擇其他時段或日期。'); renderBar(); return; }
+  for (let h = first; h < S.b; h++) {
+    html += '<div class="t">' + pad(h) + ':00</div>';
+    COURTS.forEach((c) => {
+      const k = c + '|' + h, p = basePrice(ds, h);
+      let cls = 'cell', dis = false, txt = p, lab = '場' + c + ' ' + pad(h) + ':00 ';
+      if (mine(ds, c, h)) { cls += ' mine'; dis = true; txt = '我的'; lab += '我的預約'; }
+      else if (past(ds, h)) { cls += ' past'; dis = true; txt = ''; lab += '已過'; }
+      else if (others(ds, c, h)) { cls += ' busy'; dis = true; txt = ''; lab += '已被預約'; }
+      else if (sel.has(k)) { cls += ' sel'; txt = '✓'; lab += '已選擇'; }
+      else lab += '可預約，' + p + ' 元';
+      html += '<button type="button" class="' + cls + '" data-k="' + k + '"' + (dis ? ' disabled' : '') + ' aria-label="' + lab + '">' + txt + '</button>';
+    });
+  }
+  $('board').innerHTML = '<div class="gwrap">' + html + '</div></div>';
+  renderBar();
+}
+
+function picked() {
+  const ds = curDs();
+  return [...sel].map((k) => { const [c, h] = k.split('|').map(Number); return { date: ds, court: c, hour: h, price: basePrice(ds, h) }; })
+    .sort((a, b) => a.court - b.court || a.hour - b.hour);
+}
+function ranges(list) {
+  const out = [];
+  list.forEach((s) => { const last = out[out.length - 1]; if (last && last.court === s.court && last.date === s.date && last.end === s.hour) { last.end++; last.items.push(s); } else out.push({ date: s.date, court: s.court, start: s.hour, end: s.hour + 1, items: [s] }); });
+  return out;
+}
+function renderBar() {
+  const list = picked(), bar = $('bar');
+  bar.hidden = !list.length;
+  if (!list.length) return;
+  const base = list.reduce((a, s) => a + s.price, 0), off = TIERS[tier()].off, total = base * off;
+  const rs = ranges(list).map((r) => '場' + r.court + ' ' + pad(r.start) + ':00–' + pad(r.end) + ':00').join('、');
+  $('sum').innerHTML = '<div>' + esc(rs) + '</div><b>' + money(total) + '</b>' + (off < 1 ? '<s>' + money(base) + '</s> <span style="white-space:nowrap">' + esc(TIERS[tier()].n) + '價</span>' : '') + ' <span style="opacity:.75;white-space:nowrap">共 ' + list.length + ' 小時</span>';
+}
+
+function renderMe() {
+  const u = user, t = tier();
+  if (!u) { $('me').innerHTML = ''; }
+  else {
+    const left = t !== 'none' ? Math.ceil((new Date(u.exp + 'T23:59') - new Date()) / 864e5) : 0;
+    const ph = u.phone && u.phone.length >= 10 ? u.phone.slice(0, 4) + '***' + u.phone.slice(7) : u.phone || '';
+    const req = u.request && TIERS[u.request] ? '・已申請' + TIERS[u.request].n + '，等待館方開通' : '';
+    $('me').innerHTML = '<div class="card"><div><div class="meta">' + esc(u.name || u.email) + (ph ? '・' + esc(ph) : '') + '</div><div class="tier">' + esc(TIERS[t].n) + '</div><div class="meta">' + (t !== 'none' ? '有效至 ' + esc(u.exp.replace(/-/g, '/')) + '・剩 ' + left + ' 天' : '加入會員享場租折扣與提早預約') + esc(req) + '</div></div><span class="chip">' + (t !== 'none' ? '場租 ' + Math.round(TIERS[t].off * 100) / 10 + ' 折' : '一般價') + '</span></div>';
+  }
+  $('plans').innerHTML = ['m', 'q', 'y'].map((k) => {
+    const p = TIERS[k], cur = t === k, asked = u && u.request === k;
+    const label = asked ? '已申請，請到櫃檯付款' : cur ? '再續一' + p.per : u ? (LIVE ? '申請' : '選擇') + p.n : '登入後加入';
+    return '<div class="plan' + (k === 'q' ? ' hot' : '') + '">' + (k === 'q' ? '<span class="tag">最多人選</span>' : '') + '<h3>' + p.n + '</h3><div class="p">' + money(p.price) + '<small>／' + p.per + '</small></div><ul>' + p.perks.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul><button class="btn ' + (k === 'q' ? 'blue' : 'line') + '" type="button" data-join="' + k + '"' + (asked ? ' disabled' : '') + '>' + label + '</button></div>';
+  }).join('');
+}
+
+function renderMine() {
+  if (!user) { $('mineList').innerHTML = '<li class="empty">登入後就能看到你的預約紀錄。</li>'; return; }
+  const now = new Date(), list = myBookings.filter((b) => new Date(b.date + 'T' + pad(b.hour) + ':00') > new Date(now - 36e5));
+  const rs = ranges(list.slice().sort((a, b) => a.date.localeCompare(b.date) || a.court - b.court || a.hour - b.hour)).sort((a, b) => a.date.localeCompare(b.date) || a.start - b.start || a.court - b.court);
+  if (!rs.length) { $('mineList').innerHTML = '<li class="empty">目前沒有預約。到上方場地表選個時段吧。</li>'; return; }
+  $('mineList').innerHTML = rs.map((r) => {
+    const d = new Date(r.date + 'T00:00'), start = new Date(r.date + 'T' + pad(r.start) + ':00'), can = start - now >= 864e5;
+    const amt = r.items.reduce((a, b) => a + b.paid, 0), ids = r.items.map((b) => b.id).join(',');
+    return '<li><span class="when">' + (d.getMonth() + 1) + '/' + d.getDate() + '（週' + WK[d.getDay()] + '）' + pad(r.start) + ':00–' + pad(r.end) + ':00<small>場地 ' + r.court + '・' + money(amt) + '・到場付款</small></span>' +
+      (can ? '<button class="linkbtn" type="button" data-cancel="' + esc(ids) + '">取消預約</button>' : '<small style="color:var(--mute)">24 小時內請聯絡櫃檯</small>') + '</li>';
+  }).join('');
+}
+
+function renderWho() { $('who').textContent = user ? (user.name || '我的帳號') + '・' + TIERS[tier()].n : '登入／註冊'; }
+function freeToday() {
+  const ds = ymd(new Date());
+  const count = () => { let n = 0; for (let h = OPEN; h < CLOSE; h++) COURTS.forEach((c) => { if (!past(ds, h) && !others(ds, c, h) && !mine(ds, c, h)) n++; }); $('freeCount').textContent = n; };
+  slot(ds) ? count() : loadBusy(ds).then(count).catch(() => { $('freeCount').textContent = '—'; });
+}
+function all() { renderWho(); renderDates(); renderBoard(); renderMe(); renderMine(); freeToday(); }
+
+async function refresh(full) {
+  if (full) {
+    try { user = await api.session(); } catch (e) { user = null; toast(errMsg(e)); }
+    if (day >= TIERS[tier()].adv) day = 0;
+  }
+  try { myBookings = user ? await api.mine() : []; } catch (e) { myBookings = []; }
+  busy = {};
+  all();
+  if (full && user && !/^09\d{8}$/.test(user.phone || '') && !askedComplete) { askedComplete = true; $('cpName').value = user.name || ''; $('cpPhone').value = ''; $('cpErr').textContent = ''; openDlg('complete'); }
+  if (full && user) restorePending();
+}
+let askedComplete = false;
+// 第三方登入會離開頁面，先把選好的時段記下來，回來後還原
+const PKEY = 'wenyu-pending';
+function savePending() { try { sessionStorage.setItem(PKEY, JSON.stringify({ day, seg, sel: [...sel] })); } catch (e) { /* 無法暫存就算了 */ } }
+function restorePending() {
+  let p = null; try { p = JSON.parse(sessionStorage.getItem(PKEY) || 'null'); sessionStorage.removeItem(PKEY); } catch (e) { p = null; }
+  if (!p || !p.sel || !p.sel.length) return;
+  day = p.day; seg = p.seg; sel = new Set(p.sel); renderDates(); renderBoard();
+  document.getElementById('book').scrollIntoView();
+  toast('已還原你剛才選的時段，確認後按「確認預約」');
+}
+
+let toastT;
+function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 3200); }
+const openDlg = (id) => { try { $(id).showModal(); } catch (e) { $(id).setAttribute('open', ''); } };
+
+// ---------- 登入／註冊 ----------
+let after = null, mode = 'in';
+function setMode(m) {
+  mode = m; $('upOnly').hidden = m !== 'up'; $('lgGo').textContent = m === 'up' ? '註冊並登入' : '登入';
+  $('lgPw').autocomplete = m === 'up' ? 'new-password' : 'current-password';
+  document.querySelectorAll('.modes button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === m)));
+  $('lgErr').textContent = '';
+}
+function openLogin(next, m) { after = next || null; setMode(m || (LIVE || mem.acct ? 'in' : 'up')); openDlg('login'); $('lgEmail').focus(); }
+document.querySelector('.sso').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-sso]'); if (!b) return;
+  b.disabled = true; $('lgErr').textContent = '';
+  try {
+    if (sel.size && LIVE) savePending();
+    const r = await api.sso(b.dataset.sso);
+    if (r === 'done') { $('login').close(); askedComplete = false; await refresh(true); toast('歡迎！'); if (after) { const f = after; after = null; f(); } }
+  } catch (ex) { $('lgErr').textContent = errMsg(ex); } finally { b.disabled = false; }
+});
+$('completeForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const name = $('cpName').value.trim(), phone = $('cpPhone').value.trim();
+  if (!name) return ($('cpErr').textContent = '請填姓名');
+  if (!/^09\d{8}$/.test(phone)) return ($('cpErr').textContent = '請輸入 09 開頭的 10 位手機號碼');
+  try { await api.updateProfile(name, phone); user.name = name; user.phone = phone; $('complete').close(); all(); toast('資料已儲存'); }
+  catch (ex) { $('cpErr').textContent = errMsg(ex); }
+});
+$('cpLater').addEventListener('click', () => $('complete').close());
+document.querySelector('.modes').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setMode(b.dataset.m); });
+$('loginForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const email = $('lgEmail').value.trim().toLowerCase(), pw = $('lgPw').value, name = $('lgName').value.trim(), phone = $('lgPhone').value.trim();
+  const err = (t) => { $('lgErr').textContent = t; };
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return err('請輸入正確的 Email');
+  if (pw.length < 6) return err('密碼至少 6 個字');
+  if (mode === 'up' && !name) return err('請填姓名');
+  if (mode === 'up' && !/^09\d{8}$/.test(phone)) return err('請輸入 09 開頭的 10 位手機號碼');
+  const go = $('lgGo'); go.disabled = true; err('');
+  try {
+    if (mode === 'up') {
+      const r = await api.signUp(email, pw, name, phone);
+      if (r === 'confirm') { setMode('in'); return err('已寄確認信到 ' + email + '，點信裡的連結後再回來登入。'); }
+    } else await api.signIn(email, pw);
+    $('login').close(); $('lgPw').value = '';
+    await refresh(true);
+    toast('歡迎，' + ((user && user.name) || '') + '！');
+    if (after) { const f = after; after = null; f(); }
+  } catch (ex) { err(errMsg(ex)); } finally { go.disabled = false; }
+});
+$('lgCancel').addEventListener('click', () => { after = null; $('login').close(); });
+$('who').addEventListener('click', () => {
+  if (!user) return openLogin();
+  const t = tier();
+  $('pfName').textContent = user.name || user.email;
+  $('pfInfo').textContent = TIERS[t].n + (t !== 'none' ? '，有效至 ' + user.exp.replace(/-/g, '/') : '') + (user.phone ? '・手機 ' + user.phone : '') + '・' + user.email;
+  $('pfAdmin').hidden = !user.admin;
+  openDlg('profile');
+});
+$('pfClose').addEventListener('click', () => $('profile').close());
+$('logout').addEventListener('click', async () => { await api.signOut(); user = null; $('profile').close(); sel.clear(); day = 0; await refresh(false); toast('已登出'); });
+
+// ---------- 日期與格子 ----------
+$('dates').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  day = +b.dataset.i; sel.clear(); seg = autoSeg(); renderDates(); renderBoard();
+});
+$('board').addEventListener('click', (e) => {
+  if (e.target.closest('[data-retry]')) { delete busy[curDs()]; return renderBoard(); }
+  const b = e.target.closest('.cell'); if (!b || b.disabled) return;
+  const k = b.dataset.k; sel.has(k) ? sel.delete(k) : sel.add(k); renderBoard();
+});
+$('segs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; seg = +b.dataset.s; renderBoard(); });
+$('clear').addEventListener('click', () => { sel.clear(); renderBoard(); });
+
+async function book() {
+  const list = picked(), ds = curDs(); if (!list.length) return;
+  const btn = $('confirm'); btn.disabled = true;
+  try {
+    const n = await api.book(ds, list.map((s) => ({ court: s.court, hour: s.hour })));
+    sel.clear(); await refresh(false);
+    toast('預約成功！共 ' + n + ' 小時，到場付款即可');
+  } catch (e) {
+    toast(errMsg(e));
+    if (/SLOT_TAKEN|PAST_SLOT/.test(e.message || '')) { sel.clear(); delete busy[ds]; renderBoard(); }
+  } finally { btn.disabled = false; }
+}
+$('confirm').addEventListener('click', () => { if (!picked().length) return; user ? book() : openLogin(book); });
+
+$('mineList').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-cancel]'); if (!b) return;
+  if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = '再按一次確認取消'; return; }
+  b.disabled = true;
+  try { await api.cancel(b.dataset.cancel.split(',').map(Number)); await refresh(false); toast('已取消預約'); }
+  catch (ex) { toast(errMsg(ex)); b.disabled = false; }
+});
+
+async function join(k) {
+  try { const msg = await api.requestTier(k); await refresh(true); toast(msg); } catch (e) { toast(errMsg(e)); }
+}
+$('plans').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-join]'); if (!b || b.disabled) return;
+  const k = b.dataset.join; user ? join(k) : openLogin(() => join(k));
+});
+
+if (!LIVE) { $('modeNote').hidden = false; $('modeNote').textContent = '目前是示範模式：預約和會員資料只存在這台裝置。填好 config.js 的 Supabase 設定後，所有人會共用同一張場地表。'; }
+if (LIVE) sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_IN' || ev === 'SIGNED_OUT') setTimeout(() => refresh(true), 0); });
+
+// 加到主畫面
+let deferred = null;
+const standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
+if (standalone) $('installed').hidden = false;
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; $('installBtn').hidden = false; });
+$('installBtn').addEventListener('click', async () => {
+  if (!deferred) return; deferred.prompt();
+  try { const r = await deferred.userChoice; if (r.outcome === 'accepted') toast('已加到主畫面'); } catch (e) { /* 使用者關閉 */ }
+  deferred = null; $('installBtn').hidden = true;
+});
+if ('serviceWorker' in navigator && location.protocol === 'https:') { try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) { /* 預覽環境不支援 */ } }
+
+refresh(true);
+setInterval(() => { delete busy[ymd(new Date())]; freeToday(); if (day === 0 && !sel.size) renderBoard(); }, 60000);
+}
+</script>
+</body>
+</html>
