@@ -641,7 +641,7 @@ function infoHTML(u, t) {
   const left = t !== 'none' ? Math.ceil((new Date(u.exp + 'T23:59') - new Date()) / 864e5) : 0;
   const req = u.request && TIERS[u.request] ? '<div class="paybox">已申請' + esc(TIERS[u.request].pay) + '（' + esc(TIERS[u.request].lv) + '）' + (u.last5 ? '，轉出帳號末五碼 ' + esc(u.last5) : '') + '，館方確認入帳後開通。<br><button class="linkbtn" style="color:var(--court);padding:0" type="button" data-pay="' + u.request + '">查看匯款帳號與 QR Code</button></div>' : '';
   return '<div class="minfo"><h3>' + (t !== 'none' ? esc(T.lv) + '會員・' + esc(T.pay) : '還不是會員') + '</h3>' +
-    (t !== 'none' ? '<p>有效至 ' + esc(u.exp.replace(/-/g, '/')) + '，還有 ' + left + ' 天。</p><div class="perks">' + T.perks.map((x) => '<span>' + esc(x) + '</span>').join('') + '</div>' : '<p>加入月繳、季繳或年繳，就能拿到銀級、金級或白金級會員卡。</p>') +
+    (t !== 'none' ? '<p>有效至 ' + esc(u.exp.replace(/-/g, '/')) + '，還有 ' + left + ' 天。</p><div class="perks">' + T.perks.map((x) => '<span>' + esc(x) + '</span>').join('') + '</div>' : '<p>加入月繳、季繳或年繳，就能拿到銀級、金級或黑金級會員卡。</p>') +
     req + '<div class="row" style="flex-wrap:wrap"><button class="btn blue" type="button" data-show="1" style="flex:none">出示會員卡</button>' + (t !== 'none' ? '<button class="btn line" type="button" data-pay="' + t + '" style="flex:none">續約' + esc(T.pay) + '</button>' : '<a class="btn line" href="#member" style="flex:none">看會員方案</a>') + '</div><p style="font-size:13px">到櫃檯時點「出示會員卡」，卡片上會顯示即時時間，館方一眼就能確認不是截圖。</p></div>';
 }
 let clockT = null;
