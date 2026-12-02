@@ -369,7 +369,7 @@ $('custForm').addEventListener('click', async (e) => {
   const bc = t.closest('[data-bcancel]');
   if (bc) {
     if (bc.dataset.sure !== '1') { bc.dataset.sure = '1'; bc.textContent = '確認取消'; return; }
-    try { await api.setStatus([+bc.dataset.bcancel], 'cancelled'); curBookings = await api.ofCustomer(cur.id); renderBookingList(); toast('已取消這筆預約'); } catch (ex) { toast(errMsg(ex)); }
+    try { await api.setStatus([+bc.dataset.bcancel], 'cancelled'); curBookings = await api.ofCustomer(cur.id); renderBookingList(); toast('已取消這筆預約，已通知會員'); } catch (ex) { toast(errMsg(ex)); }
   }
 });
 $('custForm').addEventListener('submit', async (e) => {
@@ -378,7 +378,7 @@ $('custForm').addEventListener('submit', async (e) => {
   if (tierV !== 'none' && !exp) return ($('cErr').textContent = '有會員等級時請填到期日');
   const patch = { name: $('cName').value.trim(), phone: $('cPhone').value.trim(), note: $('cNote').value.trim(), tier: tierV, tier_exp: tierV === 'none' ? null : exp };
   if (cur.approve || cur.reject || (cur.tier_request && tierV === cur.tier_request && exp !== cur.tier_exp)) { patch.tier_request = null; patch.pay_last5 = null; }
-  try { await api.saveCustomer(cur.id, patch); $('dCust').close(); toast('已儲存 ' + (patch.name || '客人') + ' 的資料'); loadCustomers(); }
+  try { await api.saveCustomer(cur.id, patch); $('dCust').close(); toast('已儲存 ' + (patch.name || '客人') + ' 的資料' + (patch.tier !== 'none' && (patch.tier !== cur.tier || patch.tier_exp !== cur.tier_exp) ? '，已通知會員' : '')); loadCustomers(); }
   catch (ex) { $('cErr').textContent = errMsg(ex); }
 });
 
@@ -442,7 +442,7 @@ $('slotForm').addEventListener('click', async (e) => {
   if (e.target.closest('[data-close]')) return $('dSlot').close();
   const st = e.target.closest('[data-st]'); if (!st) return;
   if (st.dataset.st === 'cancelled' && st.dataset.sure !== '1') { st.dataset.sure = '1'; st.textContent = '再按一次確認取消'; return; }
-  try { await api.setStatus([slotCtx.b.id], st.dataset.st); $('dSlot').close(); toast('已更新為「' + STATUS[st.dataset.st] + '」'); loadBoard(); }
+  try { await api.setStatus([slotCtx.b.id], st.dataset.st); $('dSlot').close(); toast('已更新為「' + STATUS[st.dataset.st] + '」' + (st.dataset.st === 'cancelled' && slotCtx.b.user_id ? '，已通知會員' : '')); loadBoard(); }
   catch (ex) { $('sErr').textContent = errMsg(ex); }
 });
 $('slotForm').addEventListener('submit', async (e) => {
@@ -452,7 +452,7 @@ $('slotForm').addEventListener('submit', async (e) => {
   if (q && !cu) return ($('sErr').textContent = '找不到這位會員，請從清單選擇，或改填散客姓名');
   if (!cu && !guest) return ($('sErr').textContent = '請選擇會員或填寫散客姓名');
   const rows = Array.from({ length: n }, (_, i) => ({ date: boardDs, court: slotCtx.court, hour: slotCtx.hour + i, price, source: 'counter', user_id: cu ? cu.id : null, guest_name: cu ? null : guest, guest_phone: cu ? null : $('sGuestPhone').value.trim() || null }));
-  try { await api.add(rows); $('dSlot').close(); toast('已登記 ' + (cu ? cu.name : guest) + ' 的 ' + n + ' 小時'); loadBoard(); }
+  try { await api.add(rows); $('dSlot').close(); toast('已登記 ' + (cu ? cu.name : guest) + ' 的 ' + n + ' 小時' + (cu ? '，已通知會員' : '')); loadBoard(); }
   catch (ex) { $('sErr').textContent = errMsg(ex); }
 });
 

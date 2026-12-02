@@ -222,7 +222,76 @@ grant execute on function public.book_slots(date, jsonb), public.cancel_my_booki
   public.request_tier(text, text), public.update_my_profile(text, text), public.admin_customers() to authenticated;
 grant execute on function public.busy_slots(date) to anon, authenticated;
 
--- ---------- 7. 設定第一位館方管理員 ----------
+-- ---------- 7. 會員通知（館方取消預約、代訂、開通會員時自動通知）----------
+create table if not exists public.notifications (
+  id         bigint generated always as identity primary key,
+  user_id    uuid not null references public.profiles (id) on delete cascade,
+  kind       text not null default 'info',
+  title      text not null,
+  body       text not null default '',
+  created_at timestamptz not null default now(),
+  read_at    timestamptz
+);
+create index if not exists notifications_user_idx on public.notifications (user_id, created_at desc);
+alter table public.notifications enable row level security;
+drop policy if exists "自己可讀通知" on public.notifications;
+create policy "自己可讀通知" on public.notifications for select using (user_id = auth.uid() or is_admin());
+grant select on public.notifications to authenticated;
+
+-- 「12/03（週四）00:00–01:00・場地 8」
+create or replace function public.slot_label(d date, h int, c int) returns text
+language sql immutable as $$
+  select to_char(d, 'MM/DD') || '（週' || (array['日','一','二','三','四','五','六'])[extract(dow from d)::int + 1] || '）'
+         || lpad(h::text, 2, '0') || ':00–' || lpad((h + 1)::text, 2, '0') || ':00・場地 ' || c
+$$;
+
+-- 預約被別人（館方）取消、或館方幫會員代訂 → 通知會員；客人自己取消不通知
+create or replace function public.notify_booking() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.user_id is null or new.user_id is not distinct from auth.uid() then return new; end if;
+  if tg_op = 'UPDATE' and new.status = 'cancelled' and old.status <> 'cancelled' then
+    insert into notifications (user_id, kind, title, body)
+    values (new.user_id, 'cancel', '館方已取消你的預約', slot_label(new.date, new.hour, new.court) || '。如有疑問請聯絡櫃檯。');
+  elsif tg_op = 'INSERT' and new.status = 'booked' then
+    insert into notifications (user_id, kind, title, body)
+    values (new.user_id, 'booked', '館方已幫你預約場地', slot_label(new.date, new.hour, new.court) || '・NT$' || new.price || '，到場付款即可。');
+  end if;
+  return new;
+end $$;
+drop trigger if exists on_booking_notify on public.bookings;
+create trigger on_booking_notify after insert or update of status on public.bookings
+  for each row execute function public.notify_booking();
+
+-- 館方開通、續約、調整會員 → 通知會員
+create or replace function public.notify_tier() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare n text;
+begin
+  if new.id is not distinct from auth.uid() then return new; end if;
+  if (new.tier, new.tier_exp) is distinct from (old.tier, old.tier_exp) and new.tier <> 'none' and new.tier_exp >= tw_today() then
+    n := case new.tier when 'm' then '月繳（銀級）' when 'q' then '季繳（金級）' else '年繳（黑金級）' end;
+    insert into notifications (user_id, kind, title, body)
+    values (new.id, 'tier', '會員已開通：' || n, '有效至 ' || to_char(new.tier_exp, 'YYYY/MM/DD') || '，打開會員卡就能看到新等級。');
+  elsif old.tier_request is not null and new.tier_request is null and new.tier = old.tier and new.tier_exp is not distinct from old.tier_exp then
+    insert into notifications (user_id, kind, title, body)
+    values (new.id, 'reject', '會員申請未通過', '館方沒有對到這筆轉帳，請聯絡櫃檯確認。');
+  end if;
+  return new;
+end $$;
+drop trigger if exists on_tier_notify on public.profiles;
+create trigger on_tier_notify after update on public.profiles
+  for each row execute function public.notify_tier();
+
+-- 把自己的通知標成已讀
+create or replace function public.read_notifications() returns void
+language sql security definer set search_path = public as $$
+  update notifications set read_at = now() where user_id = auth.uid() and read_at is null
+$$;
+revoke execute on function public.read_notifications() from public, anon;
+grant execute on function public.read_notifications() to authenticated;
+
+-- ---------- 8. 設定第一位館方管理員 ----------
 -- 先用前台註冊一個帳號，再把下面的 email 換掉、單獨執行這一行：
 -- update public.profiles set is_admin = true where email = 'owner@example.com';
 update public.profiles set is_admin = true where lower(email) in ('plmokn2312660@gmail.com', 'ycaxiom@gmail.com');
