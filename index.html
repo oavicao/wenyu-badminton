@@ -162,6 +162,15 @@ html{scroll-padding-top:72px;scroll-behavior:smooth}
 .plan .metal.q{background:linear-gradient(90deg,#a87a20,#fff0b3,#b5862a,#e9c25a)}
 .plan .metal.y{background:linear-gradient(90deg,#000,#2a2620 30%,#d4af37 50%,#2a2620 70%,#000)}
 .plan .ttl{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#dPay .amt{font-size:34px;font-weight:900;font-variant-numeric:tabular-nums}
+#dPay .bank{background:var(--soft);border-radius:14px;padding:14px;display:grid;grid-template-columns:minmax(0,1fr) 132px;gap:12px;align-items:center}
+#dPay .bank img{width:132px;height:132px;border-radius:8px;background:#fff;padding:6px;image-rendering:pixelated}
+#dPay .acct{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.02em;white-space:nowrap}
+#dPay .bank small{color:var(--mute);display:block}
+#dPay ol{margin:0;padding-left:1.3em;color:var(--mute);font-size:14px}
+#dPay .cp{min-height:36px;padding:0 12px;font-size:14px;margin-top:6px}
+@media(max-width:420px){#dPay .bank{grid-template-columns:minmax(0,1fr)}#dPay .bank img{justify-self:center;width:180px;height:180px}}
+.paybox{background:var(--bg);border:1px dashed var(--line);border-radius:12px;padding:10px 14px;font-size:14px}
 #dCard{width:min(520px,calc(100vw - 24px));background:transparent;box-shadow:none}
 #dCard .dlg{padding:0;gap:16px}
 #dCard::backdrop{background:#05081ae6;backdrop-filter:blur(6px)}
@@ -317,7 +326,7 @@ label.f input{font-size:16px;min-height:48px;border:1px solid var(--line);border
   </div>
 </section>
 
-<footer>© 文羽羽球館・網站製作 YC AXIOM</footer>
+<footer>© 文羽羽球館・<a href="privacy.html" style="color:inherit">隱私權政策與服務條款</a>・網站製作 YC AXIOM</footer>
 
 <nav class="tabs" aria-label="快速選單">
   <a href="#top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9H3z"/></svg>首頁</a>
@@ -351,6 +360,25 @@ label.f input{font-size:16px;min-height:48px;border:1px solid var(--line);border
     <label class="f">手機號碼<input id="cpPhone" inputmode="numeric" autocomplete="tel" maxlength="10" placeholder="0912345678"></label>
     <p class="err" id="cpErr" role="alert"></p>
     <div class="row"><button class="btn line" type="button" id="cpLater">稍後再填</button><button class="btn blue" type="submit">儲存</button></div>
+  </form>
+</dialog>
+
+<dialog id="dPay" aria-label="會員付款資訊">
+  <form class="dlg" id="payForm" novalidate>
+    <h3 id="payTitle"></h3>
+    <div><div class="amt" id="payAmt"></div><p style="margin:0;color:var(--mute)" id="paySub"></p></div>
+    <div class="bank">
+      <div>
+        <small>銀行</small><b>中國信託（822）・南投分行</b>
+        <small style="margin-top:8px">帳號</small><div class="acct" id="payAcct">0785 4027 8654</div>
+        <button class="btn line cp" type="button" id="payCopy">複製帳號</button>
+      </div>
+      <img src="pay-qr.png" alt="中國信託轉帳 QR Code，帳號 078540278654" width="132" height="132">
+    </div>
+    <ol><li>用銀行 App 掃描 QR Code，或輸入上方帳號轉帳</li><li>轉帳後填入你的轉出帳號末五碼，按「送出申請」</li><li>館方確認入帳後就會開通，會員卡會自動更新</li></ol>
+    <label class="f">轉出帳號末五碼<input id="payLast5" inputmode="numeric" maxlength="5" placeholder="例如 12345" autocomplete="off"></label>
+    <p class="err" id="payErr" role="alert"></p>
+    <div class="row"><button class="btn line" type="button" id="payCancel">取消</button><button class="btn blue" type="submit" id="payGo">送出申請</button></div>
   </form>
 </dialog>
 
@@ -457,7 +485,7 @@ const demo = {
     if (mem.bookings.some((b) => ids.includes(b.id) && new Date(b.date + 'T' + pad(b.hour) + ':00') - now < 864e5)) throw new Error('TOO_LATE');
     mem.bookings = mem.bookings.filter((b) => !ids.includes(b.id)); save();
   },
-  async requestTier(k) { // 示範：直接開通，正式版由館方在後台確認付款後開通
+  async requestTier(k, last5) { // 示範：直接開通，正式版由館方在後台確認付款後開通
     const p = mem.acct.p, today = ymd(new Date());
     const from = p.tier === k && p.exp >= today ? new Date(p.exp + 'T00:00') : new Date();
     from.setMonth(from.getMonth() + TIERS[k].months);
@@ -474,7 +502,7 @@ const live = {
     if (error) throw error;
     const meta = data.session.user.user_metadata || {};
     if (!p) return { id: data.session.user.id, email: data.session.user.email, name: meta.full_name || meta.name || '', phone: '', tier: 'none', exp: '', request: null, admin: false };
-    return { id: p.id, email: p.email, name: p.name || meta.full_name || meta.name || '', phone: p.phone, tier: p.tier, exp: p.tier_exp || '', request: p.tier_request, admin: p.is_admin };
+    return { id: p.id, email: p.email, name: p.name || meta.full_name || meta.name || '', phone: p.phone, tier: p.tier, exp: p.tier_exp || '', request: p.tier_request, last5: p.pay_last5 || '', admin: p.is_admin };
   },
   async signIn(email, pw) { const { error } = await sb.auth.signInWithPassword({ email, password: pw }); if (error) throw error; },
   async signUp(email, pw, name, phone) {
@@ -503,7 +531,7 @@ const live = {
     return (data || []).map((b) => ({ id: b.id, date: b.date, court: b.court, hour: b.hour, paid: b.price }));
   },
   async cancel(ids) { const { error } = await sb.rpc('cancel_my_bookings', { ids }); if (error) throw error; },
-  async requestTier(k) { const { error } = await sb.rpc('request_tier', { t: k }); if (error) throw error; user.request = k; return '已送出' + TIERS[k].n + '申請，到櫃檯付款後館方會幫你開通'; }
+  async requestTier(k, last5) { const { error } = await sb.rpc('request_tier', { t: k, last5: last5 || null }); if (error) throw error; user.request = k; user.last5 = last5; return '已送出' + TIERS[k].pay + '（' + TIERS[k].lv + '）申請，館方確認入帳後就會開通'; }
 };
 const api = LIVE ? live : demo;
 
@@ -608,10 +636,10 @@ function cardHTML(u, t, big) {
 function infoHTML(u, t) {
   const T = TIERS[t];
   const left = t !== 'none' ? Math.ceil((new Date(u.exp + 'T23:59') - new Date()) / 864e5) : 0;
-  const req = u.request && TIERS[u.request] ? '<p>已申請' + esc(TIERS[u.request].pay) + '（' + esc(TIERS[u.request].lv) + '），到櫃檯付款後館方會幫你開通。</p>' : '';
+  const req = u.request && TIERS[u.request] ? '<div class="paybox">已申請' + esc(TIERS[u.request].pay) + '（' + esc(TIERS[u.request].lv) + '）' + (u.last5 ? '，轉出帳號末五碼 ' + esc(u.last5) : '') + '，館方確認入帳後開通。<br><button class="linkbtn" style="color:var(--court);padding:0" type="button" data-pay="' + u.request + '">查看匯款帳號與 QR Code</button></div>' : '';
   return '<div class="minfo"><h3>' + (t !== 'none' ? esc(T.lv) + '會員・' + esc(T.pay) : '還不是會員') + '</h3>' +
     (t !== 'none' ? '<p>有效至 ' + esc(u.exp.replace(/-/g, '/')) + '，還有 ' + left + ' 天。</p><div class="perks">' + T.perks.map((x) => '<span>' + esc(x) + '</span>').join('') + '</div>' : '<p>加入月繳、季繳或年繳，就能拿到銀級、金級或白金級會員卡。</p>') +
-    req + '<div><button class="btn blue" type="button" data-show="1">出示會員卡</button></div><p style="font-size:13px">到櫃檯時點「出示會員卡」，卡片上會顯示即時時間，館方一眼就能確認不是截圖。</p></div>';
+    req + '<div class="row" style="flex-wrap:wrap"><button class="btn blue" type="button" data-show="1" style="flex:none">出示會員卡</button>' + (t !== 'none' ? '<button class="btn line" type="button" data-pay="' + t + '" style="flex:none">續約' + esc(T.pay) + '</button>' : '<a class="btn line" href="#member" style="flex:none">看會員方案</a>') + '</div><p style="font-size:13px">到櫃檯時點「出示會員卡」，卡片上會顯示即時時間，館方一眼就能確認不是截圖。</p></div>';
 }
 let clockT = null;
 function showCard() {
@@ -629,15 +657,15 @@ function tilt(e) {
 }
 function untilt(e) { const c = e.target.closest && e.target.closest('.mcard'); if (c) { c.style.setProperty('--rx', '0deg'); c.style.setProperty('--ry', '0deg'); } }
 ['me', 'dCardBody'].forEach((id) => { $(id).addEventListener('pointermove', tilt); $(id).addEventListener('pointerleave', untilt, true); });
-$('me').addEventListener('click', (e) => { if (e.target.closest('[data-show]') || e.target.closest('[data-card]')) showCard(); });
+$('me').addEventListener('click', (e) => { const pb = e.target.closest('[data-pay]'); if (pb) return openPay(pb.dataset.pay); if (e.target.closest('[data-show]') || e.target.closest('[data-card]')) showCard(); });
 
 function renderMe() {
   const u = user, t = tier();
   $('me').innerHTML = u ? '<div class="mwrap">' + cardHTML(u, t, false) + infoHTML(u, t) + '</div>' : '';
   $('plans').innerHTML = ['m', 'q', 'y'].map((k) => {
     const p = TIERS[k], cur = t === k, asked = u && u.request === k;
-    const label = asked ? '已申請，請到櫃檯付款' : cur ? '再續一' + p.per : u ? (LIVE ? '申請' : '選擇') + p.pay : '登入後加入';
-    return '<div class="plan' + (k === 'q' ? ' hot' : '') + '"><div class="metal ' + k + '"></div>' + (k === 'q' ? '<span class="tag">最多人選</span>' : '') + '<div class="ttl"><h3>' + p.pay + '</h3><span class="badge ' + k + '">' + p.lv + '</span></div><div class="p">' + money(p.price) + '<small>／' + p.per + '</small></div><ul>' + p.perks.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul><button class="btn ' + (k === 'q' ? 'blue' : 'line') + '" type="button" data-join="' + k + '"' + (asked ? ' disabled' : '') + '>' + label + '</button></div>';
+    const label = asked ? '已申請・查看匯款資訊' : cur ? '再續一' + p.per : u ? (LIVE ? '申請' : '選擇') + p.pay : '登入後加入';
+    return '<div class="plan' + (k === 'q' ? ' hot' : '') + '"><div class="metal ' + k + '"></div>' + (k === 'q' ? '<span class="tag">最多人選</span>' : '') + '<div class="ttl"><h3>' + p.pay + '</h3><span class="badge ' + k + '">' + p.lv + '</span></div><div class="p">' + money(p.price) + '<small>／' + p.per + '</small></div><ul>' + p.perks.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul><button class="btn ' + (k === 'q' ? 'blue' : 'line') + '" type="button" data-join="' + k + '">' + label + '</button></div>';
   }).join('');
 }
 
@@ -786,9 +814,28 @@ $('mineList').addEventListener('click', async (e) => {
   catch (ex) { toast(errMsg(ex)); b.disabled = false; }
 });
 
-async function join(k) {
-  try { const msg = await api.requestTier(k); await refresh(true); toast(msg); } catch (e) { toast(errMsg(e)); }
+let payK = null;
+function openPay(k) {
+  payK = k; const T = TIERS[k], cur = tier() === k;
+  $('payTitle').textContent = (cur ? '續約' : '申請') + T.pay + '（' + T.lv + '）';
+  $('payAmt').textContent = money(T.price);
+  $('paySub').textContent = (cur ? '續約一' : '開通一') + T.per + '，' + T.perks[0] + '、' + T.perks[1];
+  $('payLast5').value = user && user.request === k && user.last5 ? user.last5 : '';
+  $('payErr').textContent = ''; openDlg('dPay');
 }
+$('payCopy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText('078540278654'); toast('已複製帳號 078540278654'); } catch (e) { toast('請手動複製帳號：078540278654'); }
+});
+$('payCancel').addEventListener('click', () => $('dPay').close());
+$('payForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const v = $('payLast5').value.replace(/\D/g, '');
+  if (v.length !== 5) return ($('payErr').textContent = '請填 5 位數字的轉出帳號末五碼');
+  const go = $('payGo'); go.disabled = true;
+  try { const msg = await api.requestTier(payK, v); $('dPay').close(); await refresh(true); toast(msg); }
+  catch (ex) { $('payErr').textContent = errMsg(ex); } finally { go.disabled = false; }
+});
+function join(k) { openPay(k); }
 $('plans').addEventListener('click', (e) => {
   const b = e.target.closest('[data-join]'); if (!b || b.disabled) return;
   const k = b.dataset.join; user ? join(k) : openLogin(() => join(k));
