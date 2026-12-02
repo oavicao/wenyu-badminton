@@ -123,8 +123,13 @@ html{scroll-padding-top:72px;scroll-behavior:smooth}
 @keyframes sheen{0%,55%{transform:translateX(-60%)}85%,100%{transform:translateX(60%)}}
 .mcard.m{background:linear-gradient(135deg,#7d8188 0%,#e6e8eb 18%,#a9adb3 36%,#f8f9fb 52%,#9ca0a6 70%,#d7dade 86%,#8b8f95 100%)}
 .mcard.q{background:linear-gradient(135deg,#7a5612 0%,#f0cf73 17%,#b5862a 34%,#fff0b3 50%,#a87a20 68%,#e9c25a 84%,#8a6418 100%);color:#3a2706}
-.mcard.y{background:linear-gradient(135deg,#59616c 0%,#e9eef4 16%,#9aa5b2 33%,#ffffff 49%,#8996a4 66%,#dfe6ee 83%,#6d7784 100%);color:#1d2633}
-.mcard.y::before{background:repeating-linear-gradient(90deg,#ffffff12 0 1px,#0000000a 1px 2px,transparent 2px 4px),radial-gradient(120% 90% at var(--mx) var(--my),#ffffffaa,transparent 45%),linear-gradient(115deg,#b8a6ff22,#7fe3ff1f 35%,#ffd6f51c 65%,#b5ffd81a)}
+.mcard.y{background:radial-gradient(140% 120% at 0% 0%,#2a2620 0%,#0d0c0a 45%,#000 100%);color:#e8c766;box-shadow:inset 0 0 0 1px #d4af3780,inset 0 0 0 5px #0000,inset 0 0 0 6px #d4af3733,0 18px 40px -12px #000c,0 4px 10px #0007}
+.mcard.y::before{background:repeating-linear-gradient(90deg,#ffffff06 0 1px,#00000030 1px 2px,transparent 2px 4px),radial-gradient(90% 70% at var(--mx) var(--my),#d4af3740,transparent 50%),linear-gradient(135deg,transparent 60%,#d4af3714 75%,transparent 90%)}
+.mcard.y::after{background:linear-gradient(105deg,transparent 42%,#ffe39a66 49%,#ffe39a22 52%,transparent 58%);mix-blend-mode:screen}
+.mcard.y .eng{text-shadow:0 1px 0 #000,0 -1px 0 #ffe9a633}
+.mcard.y .lvl b,.mcard.y .no,.mcard.y .row3 b,.mcard.y .brand2{text-shadow:none;filter:drop-shadow(0 1px 0 #000);background:linear-gradient(180deg,#fff1b8 0%,#e8c766 35%,#a87a20 65%,#f3d67a 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.mcard.y .brand2 svg{color:#e8c766}
+.mcard.y small{color:#c9a95a}
 .mcard.none{background:linear-gradient(135deg,#1b2350,#2b3a8f 45%,#16204a);color:#e9edff}
 .mcard .row1{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
 .mcard .brand2{display:flex;align-items:center;gap:8px;font-weight:900;font-size:clamp(15px,4.2vw,18px)}
@@ -151,11 +156,11 @@ html{scroll-padding-top:72px;scroll-behavior:smooth}
 .badge{display:inline-block;border-radius:999px;padding:2px 12px;font-size:13px;font-weight:800;color:#23262c;box-shadow:inset 0 1px 0 #ffffffa0,inset 0 -1px 0 #0000002a}
 .badge.m{background:linear-gradient(135deg,#8b8f95,#f1f2f4 45%,#a3a7ad)}
 .badge.q{background:linear-gradient(135deg,#a87a20,#fff0b3 45%,#c3922f);color:#3a2706}
-.badge.y{background:linear-gradient(135deg,#7a8592,#ffffff 45%,#9aa5b2);color:#1d2633}
+.badge.y{background:linear-gradient(135deg,#000,#2a2620 50%,#000);color:#e8c766;box-shadow:inset 0 0 0 1px #d4af37}
 .plan .metal{height:8px;border-radius:999px;margin:-6px 0 4px}
 .plan .metal.m{background:linear-gradient(90deg,#8b8f95,#f1f2f4,#9ca0a6,#e6e8eb)}
 .plan .metal.q{background:linear-gradient(90deg,#a87a20,#fff0b3,#b5862a,#e9c25a)}
-.plan .metal.y{background:linear-gradient(90deg,#6d7784,#ffffff,#9aa5b2,#dfe6ee)}
+.plan .metal.y{background:linear-gradient(90deg,#000,#2a2620 30%,#d4af37 50%,#2a2620 70%,#000)}
 .plan .ttl{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 #dCard{width:min(520px,calc(100vw - 24px));background:transparent;box-shadow:none}
 #dCard .dlg{padding:0;gap:16px}
@@ -376,7 +381,7 @@ const TIERS = {
   none: { n: '非會員', off: 1, adv: 3 },
   m: { n: '銀級會員', pay: '月繳', lv: '銀級', en: 'Silver', price: 800, per: '月', months: 1, off: 0.9, adv: 7, perks: ['場租 9 折', '可預約 7 天內的場地', '免費租拍（每次 1 支）'] },
   q: { n: '金級會員', pay: '季繳', lv: '金級', en: 'Gold', price: 2100, per: '季', months: 3, off: 0.85, adv: 14, perks: ['場租 85 折', '可預約 14 天內的場地', '免費租拍（每次 2 支）', '平均每月 NT$700'] },
-  y: { n: '白金級會員', pay: '年繳', lv: '白金級', en: 'Platinum', price: 7800, per: '年', months: 12, off: 0.8, adv: 21, perks: ['場租 8 折', '可預約 21 天內的場地', '免費租拍與毛巾', '平均每月 NT$650'] }
+  y: { n: '黑金級會員', pay: '年繳', lv: '黑金級', en: 'Black Gold', price: 7800, per: '年', months: 12, off: 0.8, adv: 21, perks: ['場租 8 折', '可預約 21 天內的場地', '免費租拍與毛巾', '平均每月 NT$650'] }
 };
 
 // 資料：示範版存在這台裝置；正式版改接資料庫，所有人看到同一張場地表
@@ -791,6 +796,21 @@ $('plans').addEventListener('click', (e) => {
 
 if (!LIVE) { $('modeNote').hidden = false; $('modeNote').textContent = '目前是示範模式：預約和會員資料只存在這台裝置。填好 config.js 的 Supabase 設定後，所有人會共用同一張場地表。'; }
 if (LIVE) sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_IN' || ev === 'SIGNED_OUT') setTimeout(() => refresh(true), 0); });
+
+// 一頁式網址保持乾淨：點選單只捲動、不在網址加 #；進站時清掉 ?v=… 與 #…
+{
+  const clean = () => { try { if (location.search || location.hash) history.replaceState(null, '', location.pathname); } catch (e) { /* 預覽環境不允許就略過 */ } };
+  const target = location.hash && document.getElementById(location.hash.slice(1));
+  if (target) setTimeout(() => target.scrollIntoView(), 50);
+  clean();
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('a[href^="#"]'); if (!a) return;
+    const id = a.getAttribute('href').slice(1), el = id ? document.getElementById(id) : null;
+    e.preventDefault();
+    (el || document.body).scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    if (!el) window.scrollTo({ top: 0 });
+  });
+}
 
 // 加到主畫面
 let deferred = null;

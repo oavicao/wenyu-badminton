@@ -199,7 +199,7 @@ const ymd = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.g
 const addDays = (ds, n) => { const d = new Date(ds + 'T00:00'); d.setDate(d.getDate() + n); return ymd(d); };
 const today = () => ymd(new Date());
 const COURTS = [1, 2, 3, 4, 5, 6, 7, 8], WK = '日一二三四五六';
-const TIERS = { none: { n: '非會員' }, m: { n: '銀級（月繳）', months: 1, price: 800 }, q: { n: '金級（季繳）', months: 3, price: 2100 }, y: { n: '白金級（年繳）', months: 12, price: 7800 } };
+const TIERS = { none: { n: '非會員' }, m: { n: '銀級（月繳）', months: 1, price: 800 }, q: { n: '金級（季繳）', months: 3, price: 2100 }, y: { n: '黑金級（年繳）', months: 12, price: 7800 } };
 const STATUS = { booked: '已預約', done: '已完成', noshow: '未到', cancelled: '已取消' };
 const isWeekend = (ds) => { const w = new Date(ds + 'T00:00').getDay(); return w === 0 || w === 6; };
 const basePrice = (ds, h) => (isWeekend(ds) || h >= 17 ? 450 : 300);
