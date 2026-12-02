@@ -210,6 +210,7 @@ const fmtTime = (iso) => { if (!iso) return '—'; const d = new Date(iso); retu
 const CFG = window.WENYU_CONFIG || {};
 const LIVE = !!(CFG.url && CFG.anonKey && window.supabase && window.supabase.createClient);
 const sb = LIVE ? window.supabase.createClient(CFG.url, CFG.anonKey) : null;
+{ const pv = Array.isArray(CFG.providers) ? CFG.providers : ['google', 'apple']; document.querySelectorAll('[data-sso]').forEach((b) => { if (!pv.includes(b.dataset.sso)) b.hidden = true; }); if (!pv.length) document.querySelectorAll('.sso, .or').forEach((el) => { el.hidden = true; }); }
 const errMsg = (e) => { const m = (e && e.message) || String(e); if (e && e.code === '23505') return '這個時段已經有人預約了'; if (/Invalid login/.test(m)) return 'Email 或密碼不正確'; if (/NOT_ADMIN/.test(m)) return '這個帳號沒有後台權限'; return '發生錯誤：' + m; };
 
 // ---------- 資料層 ----------

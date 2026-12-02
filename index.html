@@ -81,7 +81,7 @@ html{scroll-padding-top:72px;scroll-behavior:smooth}
 .cell.mine{background:var(--court);color:#fff;font-weight:700;border-color:var(--court)}
 .lockmsg{background:var(--soft);border-radius:16px;padding:28px;text-align:center}
 .bar{position:sticky;bottom:calc(72px + env(safe-area-inset-bottom));margin-top:14px;background:var(--ink);color:var(--bg);border-radius:16px;padding:14px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;box-shadow:0 10px 30px #0003}
-.bar[hidden]{display:none}
+.bar[hidden],[hidden]{display:none!important}
 .bar .sum{margin-right:auto;font-size:15px}
 .bar .sum b{font-size:22px;white-space:nowrap}
 .bar .sum s{opacity:.6;margin-left:6px;white-space:nowrap}
@@ -315,6 +315,7 @@ const TIERS = {
 const CFG = window.WENYU_CONFIG || {};
 const LIVE = !!(CFG.url && CFG.anonKey && window.supabase && window.supabase.createClient);
 const sb = LIVE ? window.supabase.createClient(CFG.url, CFG.anonKey) : null;
+{ const pv = Array.isArray(CFG.providers) ? CFG.providers : ['google', 'apple']; document.querySelectorAll('[data-sso]').forEach((b) => { if (!pv.includes(b.dataset.sso)) b.hidden = true; }); if (!pv.length) document.querySelectorAll('.sso, .or').forEach((el) => { el.hidden = true; }); }
 
 const pad = (n) => (n < 10 ? '0' : '') + n;
 const ymd = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());

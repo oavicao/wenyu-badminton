@@ -3,6 +3,8 @@
 // 兩個都留空的話，網站會以「示範模式」運作（資料只存在各自的裝置）。
 // anon key 本來就是公開用的金鑰，可以放在網站上；千萬不要貼 service_role key。
 window.WENYU_CONFIG = {
-  url: '',
-  anonKey: ''
+  url: 'https://tgaowzsonfauoswyhcrc.supabase.co',
+  anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRnYW93enNvbmZhdW9zd3loY3JjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyMDkwMTUsImV4cCI6MjExMTc4NTAxNX0.ChpdCiu0WFw3AIu92pe9pb-efxsjzfgHnjB_iRlwFWI',
+  // 要顯示的第三方登入按鈕：在 Supabase 開好哪個就填哪個，例如 ['google'] 或 ['google', 'apple']
+  providers: ['google']
 };
