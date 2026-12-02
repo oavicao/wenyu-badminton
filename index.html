@@ -79,7 +79,29 @@ html{scroll-padding-top:72px;scroll-behavior:smooth}
 .cell.past{background:transparent;color:transparent;border-style:dashed}
 .cell.sel{background:var(--lime);color:var(--limeink);font-weight:700;border-color:var(--lime)}
 .cell.mine{background:var(--court);color:#fff;font-weight:700;border-color:var(--court)}
-.lockmsg{background:var(--soft);border-radius:16px;padding:28px;text-align:center}
+.floor{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;background:var(--soft);padding:12px;border-radius:18px;border:2px solid var(--line)}
+.court{position:relative;min-height:104px;border:0;border-radius:12px;background:var(--court);color:#fff;text-align:left;padding:12px 14px;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;overflow:hidden}
+.court::before{content:"";position:absolute;inset:8px;border:2px solid #ffffff55;border-radius:4px;pointer-events:none}
+.court::after{content:"";position:absolute;left:50%;top:8px;bottom:8px;width:2px;background:#ffffff40;pointer-events:none}
+.court b{position:relative;font-size:34px;font-weight:900;line-height:1}
+.court span{position:relative;font-size:13px;opacity:.9}
+.court i{position:absolute;top:12px;right:12px;font-style:normal;background:var(--lime);color:var(--limeink);font-size:12px;font-weight:700;border-radius:999px;padding:1px 8px}
+.court.full{background:repeating-linear-gradient(135deg,var(--busy) 0 8px,var(--soft) 8px 14px);color:var(--mute)}
+.court.full::before{border-color:var(--line)}.court.full::after{background:var(--line)}
+.court.on{outline:4px solid var(--lime);outline-offset:2px}
+.hours{margin-top:16px;scroll-margin-top:80px}
+.hours h3{font-size:20px;margin-bottom:10px}
+.hnote{color:var(--mute)}
+.hseg{display:grid;grid-template-columns:3.5em minmax(0,1fr);gap:10px;align-items:start;margin-bottom:10px}
+.hseg>span{font-size:14px;font-weight:700;color:var(--mute);padding-top:10px}
+.hgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.hgrid .cell{min-height:52px;display:grid;place-content:center;gap:0;line-height:1.25;font-size:12px;padding:4px 2px}
+.hgrid .cell b{font-size:15px;color:var(--ink)}
+.hgrid .cell.busy{color:var(--mute)}.hgrid .cell.busy b{color:var(--mute);text-decoration:line-through}
+.hgrid .cell.mine b,.hgrid .cell.sel b{color:inherit}
+@media(min-width:861px){#board{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:24px;align-items:start}.hours{margin-top:0}.court{min-height:120px}}
+@media(max-width:600px){.hgrid{grid-template-columns:repeat(3,minmax(0,1fr))}.hseg{grid-template-columns:minmax(0,1fr)}.hseg>span{padding-top:0}}
+.lockmsg{grid-column:1/-1;background:var(--soft);border-radius:16px;padding:28px;text-align:center}
 .bar{position:sticky;bottom:calc(72px + env(safe-area-inset-bottom));margin-top:14px;background:var(--ink);color:var(--bg);border-radius:16px;padding:14px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;box-shadow:0 10px 30px #0003}
 .bar[hidden],[hidden]{display:none!important}
 .bar .sum{margin-right:auto;font-size:15px}
@@ -192,7 +214,7 @@ label.f input{font-size:16px;min-height:48px;border:1px solid var(--line);border
     <p class="note" id="modeNote" hidden style="margin:-6px 0 12px"></p>
     <div class="dates" id="dates" aria-label="選擇日期"></div>
     <div class="legend"><span><i></i>可預約</span><span><i style="background:var(--lime);border-color:var(--lime)"></i>已選擇</span><span><i style="background:var(--court);border-color:var(--court)"></i>我的預約</span><span><i style="background:repeating-linear-gradient(135deg,var(--busy) 0 4px,transparent 4px 7px)"></i>已被預約</span></div>
-    <div class="segs" id="segs" aria-label="選擇時段"></div>
+    <div class="segs" id="segs" hidden></div>
     <div id="board"></div>
     <div class="bar" id="bar" hidden>
       <div class="sum" id="sum"></div>
@@ -440,7 +462,7 @@ async function loadBusy(ds) { busy[ds] = await api.busy(ds); return busy[ds]; }
 
 let day = 0, sel = new Set();
 const SEGS = [{ n: '深夜', a: 0, b: 6 }, { n: '上午', a: 6, b: 12 }, { n: '下午', a: 12, b: 18 }, { n: '晚上', a: 18, b: 24 }];
-let seg = -1;
+let seg = -1, court = 1;
 const autoSeg = () => { const h = day === 0 ? new Date().getHours() + 1 : 18; const i = SEGS.findIndex((x) => h >= x.a && h < x.b); return i < 0 ? 3 : i; };
 const curDs = () => ymd(dayAt(day));
 const lockMsg = (title, body, extra) => '<div class="lockmsg"><h3 style="font-size:22px;margin-bottom:8px">' + title + '</h3><p style="color:var(--mute);margin:0' + (extra ? ' 0 16px' : '') + '">' + body + '</p>' + (extra || '') + '</div>';
@@ -471,25 +493,34 @@ function renderBoard() {
       .catch((e) => { if (curDs() === ds) $('board').innerHTML = lockMsg('場地表載入失敗', esc(errMsg(e)), '<button class="btn blue" type="button" data-retry="1">重新載入</button>'); });
     return;
   }
-  let html = '<div class="grid" role="grid" aria-label="' + ds + ' 場地時段表"><div class="h"></div>' + COURTS.map((c) => '<div class="h">場' + c + '</div>').join('');
-  if (seg < 0) seg = autoSeg();
-  renderSegs();
-  const S = SEGS[seg], first = Math.max(S.a, day === 0 ? new Date().getHours() + 1 : 0);
-  if (first >= S.b) { $('board').innerHTML = lockMsg('這個時段今天已經結束', '請選擇其他時段或日期。'); renderBar(); return; }
-  for (let h = first; h < S.b; h++) {
-    html += '<div class="t">' + pad(h) + ':00</div>';
-    COURTS.forEach((c) => {
-      const k = c + '|' + h, p = basePrice(ds, h);
-      let cls = 'cell', dis = false, txt = p, lab = '場' + c + ' ' + pad(h) + ':00 ';
-      if (mine(ds, c, h)) { cls += ' mine'; dis = true; txt = '我的'; lab += '我的預約'; }
-      else if (past(ds, h)) { cls += ' past'; dis = true; txt = ''; lab += '已過'; }
-      else if (others(ds, c, h)) { cls += ' busy'; dis = true; txt = ''; lab += '已被預約'; }
-      else if (sel.has(k)) { cls += ' sel'; txt = '✓'; lab += '已選擇'; }
+  // 平面圖：左排 5–8、右排 1–4（與館內實際位置相同）
+  const LAYOUT = [5, 1, 6, 2, 7, 3, 8, 4];
+  const startH = day === 0 ? new Date().getHours() + 1 : 0, nowH = new Date().getHours();
+  const freeOf = (c) => { let n = 0; for (let h = startH; h < 24; h++) if (!others(ds, c, h) && !mine(ds, c, h)) n++; return n; };
+  const selOf = (c) => [...sel].filter((k) => k.split('|')[0] === String(c)).length;
+  if (!COURTS.includes(court)) court = 1;
+  let html = '<div class="floor" role="group" aria-label="場地平面圖，點一面場查看時段">' + LAYOUT.map((c) => {
+    const free = freeOf(c), picked = selOf(c);
+    const nowTxt = day === 0 ? (others(ds, c, nowH) || mine(ds, c, nowH) ? '現在使用中' : '現在空場') : '';
+    return '<button type="button" class="court' + (c === court ? ' on' : '') + (free ? '' : ' full') + '" data-court="' + c + '" aria-pressed="' + (c === court) + '"><b>' + c + '</b><span>' + (free ? '剩 ' + free + ' 小時可訂' : '已滿') + (nowTxt ? '・' + nowTxt : '') + '</span>' + (picked ? '<i>已選 ' + picked + '</i>' : '') + '</button>';
+  }).join('') + '</div>';
+  const d = dayAt(day);
+  html += '<div class="hours"><h3>場 ' + court + '・' + (d.getMonth() + 1) + '/' + d.getDate() + '（' + (day === 0 ? '今天' : '週' + WK[d.getDay()]) + '）</h3>';
+  if (startH >= 24) html += '<p class="hnote">今天的時段都結束了，請選其他日期。</p>';
+  SEGS.forEach((x) => {
+    const hs = []; for (let h = Math.max(x.a, startH); h < x.b; h++) hs.push(h);
+    if (!hs.length) return;
+    html += '<div class="hseg"><span>' + x.n + '</span><div class="hgrid">' + hs.map((h) => {
+      const k = court + '|' + h, p = basePrice(ds, h);
+      let cls = 'cell', dis = false, sub = money(p), lab = '場' + court + ' ' + pad(h) + ':00 ';
+      if (mine(ds, court, h)) { cls += ' mine'; dis = true; sub = '我的預約'; lab += '我的預約'; }
+      else if (others(ds, court, h)) { cls += ' busy'; dis = true; sub = '已被預約'; lab += '已被預約'; }
+      else if (sel.has(k)) { cls += ' sel'; sub = '已選擇'; lab += '已選擇'; }
       else lab += '可預約，' + p + ' 元';
-      html += '<button type="button" class="' + cls + '" data-k="' + k + '"' + (dis ? ' disabled' : '') + ' aria-label="' + lab + '">' + txt + '</button>';
-    });
-  }
-  $('board').innerHTML = '<div class="gwrap">' + html + '</div></div>';
+      return '<button type="button" class="' + cls + '" data-k="' + k + '"' + (dis ? ' disabled' : '') + ' aria-label="' + lab + '"><b>' + pad(h) + ':00</b>' + sub + '</button>';
+    }).join('') + '</div></div>';
+  });
+  $('board').innerHTML = html + '</div>';
   renderBar();
 }
 
@@ -642,6 +673,7 @@ $('dates').addEventListener('click', (e) => {
   day = +b.dataset.i; sel.clear(); seg = autoSeg(); renderDates(); renderBoard();
 });
 $('board').addEventListener('click', (e) => {
+  const ct = e.target.closest('[data-court]'); if (ct) { court = +ct.dataset.court; renderBoard(); const hp = document.querySelector('.hours'); if (hp && window.innerWidth < 860) hp.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
   if (e.target.closest('[data-retry]')) { delete busy[curDs()]; return renderBoard(); }
   const b = e.target.closest('.cell'); if (!b || b.disabled) return;
   const k = b.dataset.k; sel.has(k) ? sel.delete(k) : sel.add(k); renderBoard();
