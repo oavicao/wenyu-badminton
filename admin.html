@@ -199,7 +199,7 @@ const ymd = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.g
 const addDays = (ds, n) => { const d = new Date(ds + 'T00:00'); d.setDate(d.getDate() + n); return ymd(d); };
 const today = () => ymd(new Date());
 const COURTS = [1, 2, 3, 4, 5, 6, 7, 8], WK = '日一二三四五六';
-const TIERS = { none: { n: '非會員' }, m: { n: '月繳會員', months: 1, price: 800 }, q: { n: '季繳會員', months: 3, price: 2100 }, y: { n: '年繳會員', months: 12, price: 7800 } };
+const TIERS = { none: { n: '非會員' }, m: { n: '銀級（月繳）', months: 1, price: 800 }, q: { n: '金級（季繳）', months: 3, price: 2100 }, y: { n: '白金級（年繳）', months: 12, price: 7800 } };
 const STATUS = { booked: '已預約', done: '已完成', noshow: '未到', cancelled: '已取消' };
 const isWeekend = (ds) => { const w = new Date(ds + 'T00:00').getDay(); return w === 0 || w === 6; };
 const basePrice = (ds, h) => (isWeekend(ds) || h >= 17 ? 450 : 300);
@@ -347,7 +347,7 @@ function renderCustForm() {
     (c.tier_request ? '<div class="reqbar"><span>客人申請：' + esc(TIERS[c.tier_request].n) + '（' + money(TIERS[c.tier_request].price) + '）</span><button class="btn sm blue" type="button" data-approve="1">已收款，開通</button><button class="btn sm line" type="button" data-reject="1" style="background:#fff">拒絕申請</button></div>' : '') +
     '<div class="grid2"><label class="f">姓名<input id="cName" maxlength="40" value="' + esc(c.name) + '"></label><label class="f">手機<input id="cPhone" maxlength="20" inputmode="tel" value="' + esc(c.phone) + '"></label></div>' +
     '<div class="box"><div class="grid2"><label class="f">會員等級<select id="cTier">' + Object.keys(TIERS).map((k) => '<option value="' + k + '"' + (c.tier === k ? ' selected' : '') + '>' + TIERS[k].n + '</option>').join('') + '</select></label><label class="f">到期日<input id="cExp" type="date" value="' + esc(c.tier_exp || '') + '"></label></div>' +
-    '<div class="row">' + ['m', 'q', 'y'].map((k) => '<button class="btn sm line" type="button" data-ext="' + k + '">' + (c.tier === k ? '續' : '開通') + TIERS[k].n.slice(0, 2) + '</button>').join('') + '</div><p class="note" id="tierHint">續約會從目前到期日往後加；已過期就從今天開始算。</p></div>' +
+    '<div class="row">' + ['m', 'q', 'y'].map((k) => '<button class="btn sm line" type="button" data-ext="' + k + '">' + (c.tier === k ? '續' : '開通') + TIERS[k].n + '</button>').join('') + '</div><p class="note" id="tierHint">續約會從目前到期日往後加；已過期就從今天開始算。</p></div>' +
     '<label class="f">館方備註<textarea id="cNote" maxlength="500">' + esc(c.note) + '</textarea></label>' +
     '<div><h3 style="font-size:17px;margin-bottom:8px">預約紀錄</h3><ul class="blist" id="cBookings"><li>載入中…</li></ul></div>' +
     '<p class="err" id="cErr"></p><div class="foot"><button class="btn line" type="button" data-close="1">關閉</button><button class="btn blue" type="submit">儲存</button></div>';

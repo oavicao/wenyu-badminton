@@ -116,11 +116,54 @@ html{scroll-padding-top:72px;scroll-behavior:smooth}
 .plan ul{margin:0;padding-left:1.2em;color:var(--mute)}
 .plan .btn{margin-top:auto}
 .tag{align-self:flex-start;background:var(--lime);color:var(--limeink);font-size:13px;font-weight:700;border-radius:999px;padding:2px 10px}
-.card{background:linear-gradient(135deg,var(--court),var(--court2));color:#fff;border-radius:20px;padding:22px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;max-width:520px;margin-bottom:22px;position:relative;overflow:hidden}
-.card::after{content:"";position:absolute;right:-40px;bottom:-60px;width:180px;height:180px;border:2px solid #ffffff33;border-radius:50%}
-.card .tier{font-size:26px;font-weight:900}
-.card .meta{color:#dfe6ff;font-size:15px}
-.card .chip{align-self:start;background:var(--lime);color:var(--limeink);font-weight:700;border-radius:999px;padding:4px 12px;font-size:14px;white-space:nowrap}
+.mwrap{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:20px 28px;align-items:center;margin-bottom:26px}
+.mcard{--mx:50%;--my:30%;--rx:0deg;--ry:0deg;position:relative;aspect-ratio:1.586;border-radius:18px;padding:clamp(16px,4.5%,24px);display:grid;grid-template-rows:auto 1fr auto;color:#23262c;overflow:hidden;isolation:isolate;transform:perspective(900px) rotateX(var(--rx)) rotateY(var(--ry));transition:transform .25s ease;box-shadow:0 1px 0 #ffffffaa inset,0 -1px 0 #0000002e inset,0 18px 40px -12px #0b0f2acc,0 4px 10px #0b0f2a55;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}
+.mcard::before{content:"";position:absolute;inset:0;z-index:-1;background:repeating-linear-gradient(90deg,#ffffff0d 0 1px,#0000000a 1px 2px,transparent 2px 4px),radial-gradient(120% 90% at var(--mx) var(--my),#ffffff99,transparent 45%)}
+.mcard::after{content:"";position:absolute;inset:-40% -60%;z-index:-1;background:linear-gradient(105deg,transparent 42%,#ffffffb0 49%,#ffffff40 52%,transparent 58%);transform:translateX(-60%);animation:sheen 6s ease-in-out infinite;mix-blend-mode:overlay}
+@keyframes sheen{0%,55%{transform:translateX(-60%)}85%,100%{transform:translateX(60%)}}
+.mcard.m{background:linear-gradient(135deg,#7d8188 0%,#e6e8eb 18%,#a9adb3 36%,#f8f9fb 52%,#9ca0a6 70%,#d7dade 86%,#8b8f95 100%)}
+.mcard.q{background:linear-gradient(135deg,#7a5612 0%,#f0cf73 17%,#b5862a 34%,#fff0b3 50%,#a87a20 68%,#e9c25a 84%,#8a6418 100%);color:#3a2706}
+.mcard.y{background:linear-gradient(135deg,#59616c 0%,#e9eef4 16%,#9aa5b2 33%,#ffffff 49%,#8996a4 66%,#dfe6ee 83%,#6d7784 100%);color:#1d2633}
+.mcard.y::before{background:repeating-linear-gradient(90deg,#ffffff12 0 1px,#0000000a 1px 2px,transparent 2px 4px),radial-gradient(120% 90% at var(--mx) var(--my),#ffffffaa,transparent 45%),linear-gradient(115deg,#b8a6ff22,#7fe3ff1f 35%,#ffd6f51c 65%,#b5ffd81a)}
+.mcard.none{background:linear-gradient(135deg,#1b2350,#2b3a8f 45%,#16204a);color:#e9edff}
+.mcard .row1{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.mcard .brand2{display:flex;align-items:center;gap:8px;font-weight:900;font-size:clamp(15px,4.2vw,18px)}
+.mcard .brand2 svg{width:28px;height:28px;filter:drop-shadow(0 1px 0 #ffffff80)}
+.mcard .lvl{text-align:right;line-height:1.15}
+.mcard .lvl b{display:block;font-size:clamp(18px,5.4vw,24px);font-weight:900}
+.mcard .lvl small{font-size:12px;opacity:.75}
+.mcard .mid{display:flex;align-items:center;gap:14px}
+.mcard .emv{width:44px;height:33px;border-radius:7px;background:linear-gradient(135deg,#d9b866,#fff3c4 40%,#b89140 60%,#f2d993);box-shadow:inset 0 0 0 1px #00000033;position:relative}
+.mcard .emv::before{content:"";position:absolute;inset:6px 0;border-top:1px solid #0000003a;border-bottom:1px solid #0000003a}
+.mcard .emv::after{content:"";position:absolute;inset:0 15px;border-left:1px solid #0000003a;border-right:1px solid #0000003a}
+.mcard .no{font-size:clamp(15px,4.4vw,19px);font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mcard .row3{display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
+.mcard .row3 small{display:block;font-size:11px;opacity:.7}
+.mcard .row3 b{font-size:clamp(14px,4vw,17px);white-space:nowrap}
+.mcard .eng{text-shadow:0 1px 0 #ffffff8c,0 -1px 0 #00000026}
+.mcard.none .eng{text-shadow:none}
+.mcard .clock{font-variant-numeric:tabular-nums}
+.minfo{display:grid;gap:10px;align-content:center}
+.minfo h3{font-size:22px}
+.minfo p{margin:0;color:var(--mute)}
+.minfo .perks{display:flex;flex-wrap:wrap;gap:6px}
+.minfo .perks span{background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:3px 12px;font-size:14px}
+.badge{display:inline-block;border-radius:999px;padding:2px 12px;font-size:13px;font-weight:800;color:#23262c;box-shadow:inset 0 1px 0 #ffffffa0,inset 0 -1px 0 #0000002a}
+.badge.m{background:linear-gradient(135deg,#8b8f95,#f1f2f4 45%,#a3a7ad)}
+.badge.q{background:linear-gradient(135deg,#a87a20,#fff0b3 45%,#c3922f);color:#3a2706}
+.badge.y{background:linear-gradient(135deg,#7a8592,#ffffff 45%,#9aa5b2);color:#1d2633}
+.plan .metal{height:8px;border-radius:999px;margin:-6px 0 4px}
+.plan .metal.m{background:linear-gradient(90deg,#8b8f95,#f1f2f4,#9ca0a6,#e6e8eb)}
+.plan .metal.q{background:linear-gradient(90deg,#a87a20,#fff0b3,#b5862a,#e9c25a)}
+.plan .metal.y{background:linear-gradient(90deg,#6d7784,#ffffff,#9aa5b2,#dfe6ee)}
+.plan .ttl{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#dCard{width:min(520px,calc(100vw - 24px));background:transparent;box-shadow:none}
+#dCard .dlg{padding:0;gap:16px}
+#dCard::backdrop{background:#05081ae6;backdrop-filter:blur(6px)}
+#dCard .mcard{cursor:default}
+#dCard p{margin:0;text-align:center;color:#fff}
+@media(max-width:760px){.mwrap{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.mcard::after{animation:none;display:none}.mcard{transition:none}}
 .mine-list{display:grid;gap:10px;margin:0;padding:0;list-style:none}
 .mine-list li{display:flex;gap:12px;align-items:center;flex-wrap:wrap;border:1px solid var(--line);border-radius:14px;padding:12px 16px}
 .mine-list .when{font-weight:700;margin-right:auto}
@@ -306,6 +349,10 @@ label.f input{font-size:16px;min-height:48px;border:1px solid var(--line);border
   </form>
 </dialog>
 
+<dialog id="dCard" aria-label="出示會員卡">
+  <div class="dlg"><div id="dCardBody"></div><p>請出示給櫃檯人員</p><button class="btn lime" type="button" id="dCardClose">關閉</button></div>
+</dialog>
+
 <dialog id="profile">
   <div class="dlg">
     <h3 id="pfName"></h3>
@@ -327,9 +374,9 @@ const money = (n) => 'NT$' + Math.round(n).toLocaleString('en-US');
 const COURTS = [1, 2, 3, 4, 5, 6, 7, 8], OPEN = 0, CLOSE = 24, DAYS = 21, WK = '日一二三四五六';
 const TIERS = {
   none: { n: '非會員', off: 1, adv: 3 },
-  m: { n: '月繳會員', price: 800, per: '月', months: 1, off: 0.9, adv: 7, perks: ['場租 9 折', '可預約 7 天內的場地', '免費租拍（每次 1 支）'] },
-  q: { n: '季繳會員', price: 2100, per: '季', months: 3, off: 0.85, adv: 14, perks: ['場租 85 折', '可預約 14 天內的場地', '免費租拍（每次 2 支）', '平均每月 NT$700'] },
-  y: { n: '年繳會員', price: 7800, per: '年', months: 12, off: 0.8, adv: 21, perks: ['場租 8 折', '可預約 21 天內的場地', '免費租拍與毛巾', '平均每月 NT$650'] }
+  m: { n: '銀級會員', pay: '月繳', lv: '銀級', en: 'Silver', price: 800, per: '月', months: 1, off: 0.9, adv: 7, perks: ['場租 9 折', '可預約 7 天內的場地', '免費租拍（每次 1 支）'] },
+  q: { n: '金級會員', pay: '季繳', lv: '金級', en: 'Gold', price: 2100, per: '季', months: 3, off: 0.85, adv: 14, perks: ['場租 85 折', '可預約 14 天內的場地', '免費租拍（每次 2 支）', '平均每月 NT$700'] },
+  y: { n: '白金級會員', pay: '年繳', lv: '白金級', en: 'Platinum', price: 7800, per: '年', months: 12, off: 0.8, adv: 21, perks: ['場租 8 折', '可預約 21 天內的場地', '免費租拍與毛巾', '平均每月 NT$650'] }
 };
 
 // 資料：示範版存在這台裝置；正式版改接資料庫，所有人看到同一張場地表
@@ -543,19 +590,49 @@ function renderBar() {
   $('sum').innerHTML = '<div>' + esc(rs) + '</div><b>' + money(total) + '</b>' + (off < 1 ? '<s>' + money(base) + '</s> <span style="white-space:nowrap">' + esc(TIERS[tier()].n) + '價</span>' : '') + ' <span style="opacity:.75;white-space:nowrap">共 ' + list.length + ' 小時</span>';
 }
 
+// ---------- 數位會員卡 ----------
+const memberNo = (u) => { let h = 0; const s = String(u.id || u.email || ''); for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; const n = String(h).padStart(10, '0').slice(-10); return 'WY ' + n.slice(0, 2) + ' ' + n.slice(2, 6) + ' ' + n.slice(6); };
+const LOGO = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M13 7h14l-4 18h-6z" fill="currentColor" opacity=".85"/><path d="M16 7l1.5 18M20 7v18M24 7l-1.5 18" stroke="#ffffff" stroke-opacity=".5" stroke-width="1"/><circle cx="20" cy="29" r="5.5" fill="currentColor"/></svg>';
+function cardHTML(u, t, big) {
+  const T = TIERS[t], exp = t !== 'none' && u.exp ? u.exp.replace(/-/g, '/') : '—';
+  return '<div class="mcard ' + t + '" role="img" tabindex="0" aria-label="' + esc(T.n) + '數位會員卡，' + esc(u.name || '') + '，' + (t !== 'none' ? '有效至 ' + esc(u.exp) : '尚未開通') + '" data-card="1">' +
+    '<div class="row1"><div class="brand2 eng">' + LOGO + '文羽羽球館</div><div class="lvl eng"><b>' + (t !== 'none' ? T.lv : '一般') + '</b><small>' + (t !== 'none' ? T.en + ' Member' : 'Guest') + '</small></div></div>' +
+    '<div class="mid"><span class="emv" aria-hidden="true"></span><span class="no eng">' + memberNo(u) + '</span></div>' +
+    '<div class="row3 eng"><div><small>會員</small><b>' + esc(u.name || '會員') + '</b></div><div><small>' + (big ? '現在時間' : '有效期限') + '</small><b class="' + (big ? 'clock' : '') + '">' + (big ? '' : exp) + '</b></div><div style="text-align:right"><small>場租</small><b>' + (t !== 'none' ? Math.round(T.off * 100) / 10 + ' 折' : '原價') + '</b></div></div></div>';
+}
+function infoHTML(u, t) {
+  const T = TIERS[t];
+  const left = t !== 'none' ? Math.ceil((new Date(u.exp + 'T23:59') - new Date()) / 864e5) : 0;
+  const req = u.request && TIERS[u.request] ? '<p>已申請' + esc(TIERS[u.request].pay) + '（' + esc(TIERS[u.request].lv) + '），到櫃檯付款後館方會幫你開通。</p>' : '';
+  return '<div class="minfo"><h3>' + (t !== 'none' ? esc(T.lv) + '會員・' + esc(T.pay) : '還不是會員') + '</h3>' +
+    (t !== 'none' ? '<p>有效至 ' + esc(u.exp.replace(/-/g, '/')) + '，還有 ' + left + ' 天。</p><div class="perks">' + T.perks.map((x) => '<span>' + esc(x) + '</span>').join('') + '</div>' : '<p>加入月繳、季繳或年繳，就能拿到銀級、金級或白金級會員卡。</p>') +
+    req + '<div><button class="btn blue" type="button" data-show="1">出示會員卡</button></div><p style="font-size:13px">到櫃檯時點「出示會員卡」，卡片上會顯示即時時間，館方一眼就能確認不是截圖。</p></div>';
+}
+let clockT = null;
+function showCard() {
+  if (!user) return;
+  $('dCardBody').innerHTML = cardHTML(user, tier(), true);
+  const tick = () => { const el = document.querySelector('#dCard .clock'); if (el) { const d = new Date(); el.textContent = pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds()); } };
+  tick(); clearInterval(clockT); clockT = setInterval(tick, 1000);
+  openDlg('dCard');
+}
+function tilt(e) {
+  const c = e.target.closest('.mcard'); if (!c || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+  c.style.setProperty('--mx', (x * 100).toFixed(1) + '%'); c.style.setProperty('--my', (y * 100).toFixed(1) + '%');
+  c.style.setProperty('--rx', ((0.5 - y) * 10).toFixed(2) + 'deg'); c.style.setProperty('--ry', ((x - 0.5) * 14).toFixed(2) + 'deg');
+}
+function untilt(e) { const c = e.target.closest && e.target.closest('.mcard'); if (c) { c.style.setProperty('--rx', '0deg'); c.style.setProperty('--ry', '0deg'); } }
+['me', 'dCardBody'].forEach((id) => { $(id).addEventListener('pointermove', tilt); $(id).addEventListener('pointerleave', untilt, true); });
+$('me').addEventListener('click', (e) => { if (e.target.closest('[data-show]') || e.target.closest('[data-card]')) showCard(); });
+
 function renderMe() {
   const u = user, t = tier();
-  if (!u) { $('me').innerHTML = ''; }
-  else {
-    const left = t !== 'none' ? Math.ceil((new Date(u.exp + 'T23:59') - new Date()) / 864e5) : 0;
-    const ph = u.phone && u.phone.length >= 10 ? u.phone.slice(0, 4) + '***' + u.phone.slice(7) : u.phone || '';
-    const req = u.request && TIERS[u.request] ? '・已申請' + TIERS[u.request].n + '，等待館方開通' : '';
-    $('me').innerHTML = '<div class="card"><div><div class="meta">' + esc(u.name || u.email) + (ph ? '・' + esc(ph) : '') + '</div><div class="tier">' + esc(TIERS[t].n) + '</div><div class="meta">' + (t !== 'none' ? '有效至 ' + esc(u.exp.replace(/-/g, '/')) + '・剩 ' + left + ' 天' : '加入會員享場租折扣與提早預約') + esc(req) + '</div></div><span class="chip">' + (t !== 'none' ? '場租 ' + Math.round(TIERS[t].off * 100) / 10 + ' 折' : '一般價') + '</span></div>';
-  }
+  $('me').innerHTML = u ? '<div class="mwrap">' + cardHTML(u, t, false) + infoHTML(u, t) + '</div>' : '';
   $('plans').innerHTML = ['m', 'q', 'y'].map((k) => {
     const p = TIERS[k], cur = t === k, asked = u && u.request === k;
-    const label = asked ? '已申請，請到櫃檯付款' : cur ? '再續一' + p.per : u ? (LIVE ? '申請' : '選擇') + p.n : '登入後加入';
-    return '<div class="plan' + (k === 'q' ? ' hot' : '') + '">' + (k === 'q' ? '<span class="tag">最多人選</span>' : '') + '<h3>' + p.n + '</h3><div class="p">' + money(p.price) + '<small>／' + p.per + '</small></div><ul>' + p.perks.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul><button class="btn ' + (k === 'q' ? 'blue' : 'line') + '" type="button" data-join="' + k + '"' + (asked ? ' disabled' : '') + '>' + label + '</button></div>';
+    const label = asked ? '已申請，請到櫃檯付款' : cur ? '再續一' + p.per : u ? (LIVE ? '申請' : '選擇') + p.pay : '登入後加入';
+    return '<div class="plan' + (k === 'q' ? ' hot' : '') + '"><div class="metal ' + k + '"></div>' + (k === 'q' ? '<span class="tag">最多人選</span>' : '') + '<div class="ttl"><h3>' + p.pay + '</h3><span class="badge ' + k + '">' + p.lv + '</span></div><div class="p">' + money(p.price) + '<small>／' + p.per + '</small></div><ul>' + p.perks.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul><button class="btn ' + (k === 'q' ? 'blue' : 'line') + '" type="button" data-join="' + k + '"' + (asked ? ' disabled' : '') + '>' + label + '</button></div>';
   }).join('');
 }
 
@@ -665,6 +742,7 @@ $('who').addEventListener('click', () => {
   openDlg('profile');
 });
 $('pfClose').addEventListener('click', () => $('profile').close());
+$('dCardClose').addEventListener('click', () => { clearInterval(clockT); $('dCard').close(); });
 $('logout').addEventListener('click', async () => { await api.signOut(); user = null; $('profile').close(); sel.clear(); day = 0; await refresh(false); toast('已登出'); });
 
 // ---------- 日期與格子 ----------
