@@ -70,10 +70,14 @@ language sql immutable as $$ select case t when 'm' then 7 when 'q' then 14 when
 create or replace function public.tier_off(t text) returns numeric
 language sql immutable as $$ select case t when 'm' then 0.9 when 'q' then 0.85 when 'y' then 0.8 else 1 end $$;
 
--- 原價：平日 17:00 前 300，17:00 後與週六日 450
+-- 原價（每面場每小時）：平日 08–18 點 370、18–22 點 450、22–08 點 300；週六日 08–22 點 450、22–08 點 350
 create or replace function public.slot_price(d date, h int) returns int
 language sql immutable as $$
-  select case when extract(isodow from d) in (6, 7) or h >= 17 then 450 else 300 end
+  select case
+    when extract(isodow from d) in (6, 7) then case when h < 8 or h >= 22 then 350 else 450 end
+    when h < 8 or h >= 22 then 300
+    when h >= 18 then 450
+    else 370 end
 $$;
 
 -- ---------- 3. 新帳號自動建立會員資料 ----------

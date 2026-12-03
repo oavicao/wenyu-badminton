@@ -202,7 +202,7 @@ const COURTS = [1, 2, 3, 4, 5, 6, 7, 8], WK = '日一二三四五六';
 const TIERS = { none: { n: '非會員' }, m: { n: '銀級（月繳）', months: 1, price: 800 }, q: { n: '金級（季繳）', months: 3, price: 2100 }, y: { n: '黑金級（年繳）', months: 12, price: 7800 } };
 const STATUS = { booked: '已預約', done: '已完成', noshow: '未到', cancelled: '已取消' };
 const isWeekend = (ds) => { const w = new Date(ds + 'T00:00').getDay(); return w === 0 || w === 6; };
-const basePrice = (ds, h) => (isWeekend(ds) || h >= 17 ? 450 : 300);
+const basePrice = (ds, h) => { const we = isWeekend(ds); if (h < 8 || h >= 22) return we ? 350 : 300; return we || h >= 18 ? 450 : 370; };
 const tierNow = (c) => (c.tier !== 'none' && c.tier_exp && c.tier_exp >= today() ? c.tier : 'none');
 const fmtDate = (ds) => { if (!ds) return '—'; const d = new Date(ds + 'T00:00'); return (d.getMonth() + 1) + '/' + d.getDate() + '（' + WK[d.getDay()] + '）'; };
 const fmtTime = (iso) => { if (!iso) return '—'; const d = new Date(iso); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); };
