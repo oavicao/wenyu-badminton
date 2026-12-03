@@ -8,5 +8,5 @@ window.WENYU_CONFIG = {
   // 要顯示的第三方登入按鈕：在 Supabase 開好哪個就填哪個，例如 ['google'] 或 ['google', 'apple']
   providers: ['google'],
   // LINE 登入／綁定：LINE Developers → LINE Login 頻道 → LIFF 的 LIFF ID（例如 2001234567-AbCdEfGh）。留空＝不顯示 LINE 功能
-  lineLiffId: ''
+  lineLiffId: '2012970827-9zK96mbx'
 };
