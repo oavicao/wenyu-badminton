@@ -79,6 +79,7 @@ tbody tr:hover{background:var(--soft)}
 .slot:hover{border-color:var(--court);color:var(--court)}
 .slot.booked{background:var(--court);color:#fff;border:1px solid var(--court)}
 .slot.counter{background:var(--lime);color:var(--limeink);border:1px solid var(--lime)}
+.slot.member{background:var(--head);color:#e8d4aa;border:1px solid #c9a467}
 .slot.done{background:var(--done);color:var(--mute);border:1px solid var(--done)}
 .slot.noshow{background:var(--bg);color:var(--danger);border:2px solid var(--danger)}
 .slot b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -168,7 +169,7 @@ dialog::backdrop{background:#14110ecc}
       <button class="btn line sm" type="button" id="nextDay" aria-label="後一天">▶</button>
       <button class="btn line sm" type="button" id="today">今天</button>
     </div>
-    <div class="legend"><span><i style="background:var(--court);border-color:var(--court)"></i>線上預約</span><span><i style="background:var(--lime);border-color:var(--lime)"></i>櫃檯登記</span><span><i style="background:var(--done)"></i>已完成</span><span><i style="border:2px solid var(--danger)"></i>未到</span><span><i style="border-style:dashed"></i>空場，點一下可代客預約</span></div>
+    <div class="legend"><span><i style="background:var(--court);border-color:var(--court)"></i>線上預約</span><span><i style="background:var(--lime);border-color:var(--lime)"></i>櫃檯登記</span><span><i style="background:#1a1612;border-color:#c9a467"></i>會員固定場</span><span><i style="background:var(--done)"></i>已完成</span><span><i style="border:2px solid var(--danger)"></i>未到</span><span><i style="border-style:dashed"></i>空場，點一下可代客預約</span></div>
     <div class="scroll" id="board"></div>
   </section>
 
@@ -199,7 +200,8 @@ const ymd = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.g
 const addDays = (ds, n) => { const d = new Date(ds + 'T00:00'); d.setDate(d.getDate() + n); return ymd(d); };
 const today = () => ymd(new Date());
 const COURTS = [1, 2, 3, 4, 5, 6, 7, 8], WK = '日一二三四五六';
-const TIERS = { none: { n: '非會員' }, m: { n: '銀級（月繳）', months: 1, price: 800 }, q: { n: '金級（季繳）', months: 3, price: 2100 }, y: { n: '黑金級（年繳）', months: 12, price: 7800 } };
+const TIERS = { none: { n: '非會員' }, m: { n: '銀級（月繳）', months: 1, disc: 10 }, q: { n: '金級（季繳）', months: 3, disc: 20 }, h: { n: '白金級（半年）', months: 6, disc: 30 }, y: { n: '黑金級（一年）', months: 12, disc: 40 } };
+const msText = (m) => { const d = new Date(m.start_date + 'T00:00'); return '每週' + WK[d.getDay()] + ' ' + pad(m.start_hour) + ':00–' + pad(m.start_hour + m.hours) + ':00・場地 ' + m.court + '，' + (d.getMonth() + 1) + '/' + d.getDate() + ' 起共 ' + m.weeks + ' 週・' + money(m.total); };
 const STATUS = { booked: '已預約', done: '已完成', noshow: '未到', cancelled: '已取消' };
 const isWeekend = (ds) => { const w = new Date(ds + 'T00:00').getDay(); return w === 0 || w === 6; };
 const basePrice = (ds, h) => { const we = isWeekend(ds); if (h < 8 || h >= 22) return we ? 350 : 300; return we || h >= 18 ? 450 : 370; };
@@ -225,6 +227,8 @@ const live = {
   async signOut() { await sb.auth.signOut(); },
   async customers() { const { data, error } = await sb.rpc('admin_customers'); if (error) throw error; return data || []; },
   async saveCustomer(id, patch) { const { error } = await sb.from('profiles').update(patch).eq('id', id); if (error) throw error; },
+  async approveMembership(id) { const { error } = await sb.rpc('approve_membership', { p_id: id }); if (error) throw error; },
+  async rejectMembership(id) { const { error } = await sb.rpc('reject_membership', { p_id: id }); if (error) throw error; },
   async day(ds) { const { data, error } = await sb.from('bookings').select(SEL).eq('date', ds).neq('status', 'cancelled'); if (error) throw error; return data || []; },
   async ofCustomer(id) { const { data, error } = await sb.from('bookings').select(SEL).eq('user_id', id).order('date', { ascending: false }).order('hour', { ascending: false }).limit(40); if (error) throw error; return data || []; },
   async setStatus(ids, st) { const { error } = await sb.from('bookings').update({ status: st, cancelled_at: st === 'cancelled' ? new Date().toISOString() : null }).in('id', ids); if (error) throw error; },
@@ -272,6 +276,8 @@ const demo = {
     });
   },
   async saveCustomer(id, patch) { Object.assign(demoCust.find((c) => c.id === id), patch); },
+  async approveMembership() { /* 示範模式不處理 */ },
+  async rejectMembership() { /* 示範模式不處理 */ },
   async day(ds) { return demoDay(ds).filter((b) => b.status !== 'cancelled'); },
   async ofCustomer(id) { return Object.values(demoDays).flat().filter((b) => b.user_id === id).sort((a, b) => b.date.localeCompare(a.date) || b.hour - a.hour).slice(0, 40); },
   async setStatus(ids, st) { Object.values(demoDays).flat().forEach((b) => { if (ids.includes(b.id)) b.status = st; }); },
@@ -309,7 +315,7 @@ async function loadCustomers() {
 }
 function renderCustomers() {
   const t = today(), soonEnd = addDays(t, 7);
-  const members = customers.filter((c) => tierNow(c) !== 'none'), reqs = customers.filter((c) => c.tier_request), soon = members.filter((c) => c.tier_exp <= soonEnd);
+  const members = customers.filter((c) => tierNow(c) !== 'none'), reqs = customers.filter((c) => c.tier_request || (c.membership && c.membership.status === 'pending')), soon = members.filter((c) => c.tier_exp <= soonEnd);
   $('reqBadge').hidden = !reqs.length; $('reqBadge').textContent = reqs.length;
   $('custKpis').innerHTML = [['all', customers.length, '登入過的客人'], ['member', members.length, '有效會員'], ['req', reqs.length, '待開通申請'], ['soon', soon.length, '7 天內到期']]
     .map((k) => '<button type="button" class="kpi" data-f="' + k[0] + '"><b>' + k[1] + '</b><span>' + k[2] + '</span></button>').join('');
@@ -317,7 +323,7 @@ function renderCustomers() {
   const list = customers.filter((c) => {
     if (q && !((c.name || '') + ' ' + (c.phone || '') + ' ' + (c.email || '')).toLowerCase().includes(q)) return false;
     const tn = tierNow(c);
-    if (f === 'member') return tn !== 'none'; if (f === 'none') return tn === 'none'; if (f === 'req') return !!c.tier_request; if (f === 'soon') return tn !== 'none' && c.tier_exp <= soonEnd;
+    if (f === 'member') return tn !== 'none'; if (f === 'none') return tn === 'none'; if (f === 'req') return !!c.tier_request || !!(c.membership && c.membership.status === 'pending'); if (f === 'soon') return tn !== 'none' && c.tier_exp <= soonEnd;
     return true;
   });
   if (!list.length) { $('custTable').innerHTML = '<div class="empty">' + (customers.length ? '沒有符合條件的客人' : '還沒有客人登入過。客人在前台註冊後就會出現在這裡。') + '</div>'; return; }
@@ -344,10 +350,11 @@ function renderCustForm() {
   const c = cur;
   $('custForm').innerHTML =
     '<h3>' + esc(c.name || '（未填姓名）') + '</h3><p class="note">' + esc(c.email) + '・註冊於 ' + fmtTime(c.created_at) + '・最後登入 ' + fmtTime(c.last_sign_in_at) + '</p>' +
-    (c.tier_request ? '<div class="reqbar"><span>客人申請：' + esc(TIERS[c.tier_request].n) + '（' + money(TIERS[c.tier_request].price) + '）' + (c.pay_last5 ? '・轉出帳號末五碼 ' + esc(c.pay_last5) : '・尚未填末五碼') + '</span><button class="btn sm blue" type="button" data-approve="1">已收款，開通</button><button class="btn sm line" type="button" data-reject="1" style="background:#fff">拒絕申請</button></div>' : '') +
+    (c.membership && c.membership.status === 'pending' ? '<div class="reqbar"><span>申請' + esc(TIERS[c.membership.plan].n) + '：' + esc(msText(c.membership)) + (c.membership.pay_last5 ? '・轉出末五碼 ' + esc(c.membership.pay_last5) : '・尚未填末五碼') + '</span><button class="btn sm blue" type="button" data-approve="' + c.membership.id + '">已收款，開通</button><button class="btn sm line" type="button" data-reject="' + c.membership.id + '" style="background:#fff">不通過</button></div>'
+      : c.membership ? '<p class="note"><b>固定場：</b>' + esc(TIERS[c.membership.plan].n) + '・' + esc(msText(c.membership)) + '</p>' : '') +
     '<div class="grid2"><label class="f">姓名<input id="cName" maxlength="40" value="' + esc(c.name) + '"></label><label class="f">手機<input id="cPhone" maxlength="20" inputmode="tel" value="' + esc(c.phone) + '"></label></div>' +
     '<div class="box"><div class="grid2"><label class="f">會員等級<select id="cTier">' + Object.keys(TIERS).map((k) => '<option value="' + k + '"' + (c.tier === k ? ' selected' : '') + '>' + TIERS[k].n + '</option>').join('') + '</select></label><label class="f">到期日<input id="cExp" type="date" value="' + esc(c.tier_exp || '') + '"></label></div>' +
-    '<div class="row">' + ['m', 'q', 'y'].map((k) => '<button class="btn sm line" type="button" data-ext="' + k + '">' + (c.tier === k ? '續' : '開通') + TIERS[k].n + '</button>').join('') + '</div><p class="note" id="tierHint">續約會從目前到期日往後加；已過期就從今天開始算。</p></div>' +
+    '<div class="row">' + ['m', 'q', 'h', 'y'].map((k) => '<button class="btn sm line" type="button" data-ext="' + k + '">' + (c.tier === k ? '續' : '開通') + TIERS[k].n + '</button>').join('') + '</div><p class="note" id="tierHint">續約會從目前到期日往後加；已過期就從今天開始算。</p></div>' +
     '<label class="f">館方備註<textarea id="cNote" maxlength="500">' + esc(c.note) + '</textarea></label>' +
     '<div><h3 style="font-size:17px;margin-bottom:8px">預約紀錄</h3><ul class="blist" id="cBookings"><li>載入中…</li></ul></div>' +
     '<p class="err" id="cErr"></p><div class="foot"><button class="btn line" type="button" data-close="1">關閉</button><button class="btn blue" type="submit">儲存</button></div>';
@@ -364,8 +371,19 @@ $('custForm').addEventListener('click', async (e) => {
   if (t.closest('[data-close]')) return $('dCust').close();
   const ext = t.closest('[data-ext]');
   if (ext) { const k = ext.dataset.ext; $('cTier').value = k; $('cExp').value = extend(Object.assign({}, cur, { tier_exp: cur.tier === k ? cur.tier_exp : null }), k); $('tierHint').textContent = '已設為' + TIERS[k].n + '，到期日 ' + $('cExp').value.replace(/-/g, '/') + '，按「儲存」生效。'; return; }
-  if (t.closest('[data-approve]')) { const k = cur.tier_request; $('cTier').value = k; $('cExp').value = extend(Object.assign({}, cur, { tier_exp: cur.tier === k ? cur.tier_exp : null }), k); cur.approve = true; t.closest('.reqbar').innerHTML = '<span>將開通' + esc(TIERS[k].n) + '至 ' + esc($('cExp').value.replace(/-/g, '/')) + '，按「儲存」生效</span>'; return; }
-  if (t.closest('[data-reject]')) { cur.reject = true; t.closest('.reqbar').innerHTML = '<span>將拒絕這筆申請，按「儲存」生效</span>'; return; }
+  const ap = t.closest('[data-approve]'), rj = t.closest('[data-reject]');
+  if (ap || rj) {
+    const b = ap || rj;
+    if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = ap ? '確定已收到款項？再按一次開通' : '確定不通過？保留的場地會釋出'; return; }
+    b.disabled = true;
+    try {
+      if (ap) await api.approveMembership(+ap.dataset.approve); else await api.rejectMembership(+rj.dataset.reject);
+      toast(ap ? '已開通 ' + (cur.name || '客人') + ' 的會員，已通知會員' : '已設為不通過，保留的場地已釋出，已通知會員');
+      await loadCustomers(); openCustomer(cur.id);
+    } catch (ex) { toast(errMsg(ex)); b.disabled = false; }
+    return;
+  }
+  if (false) { const k = cur.tier_request; $('cTier').value = k; $('cExp').value = extend(Object.assign({}, cur, { tier_exp: cur.tier === k ? cur.tier_exp : null }), k); cur.approve = true; t.closest('.reqbar').innerHTML = '<span>將開通' + esc(TIERS[k].n) + '至 ' + esc($('cExp').value.replace(/-/g, '/')) + '，按「儲存」生效</span>'; return; }
   const bc = t.closest('[data-bcancel]');
   if (bc) {
     if (bc.dataset.sure !== '1') { bc.dataset.sure = '1'; bc.textContent = '確認取消'; return; }
@@ -402,7 +420,7 @@ function renderBoard() {
       const b = map[c + '|' + h], pastc = h < nowH ? ' past' : '';
       if (!b) html += '<button type="button" class="slot' + pastc + '" data-add="' + c + '|' + h + '" aria-label="場' + c + ' ' + pad(h) + ':00 空場，代客預約">＋</button>';
       else {
-        const cls = b.status !== 'booked' ? b.status : b.source === 'counter' ? 'counter' : 'booked';
+        const cls = b.status !== 'booked' ? b.status : b.source === 'counter' ? 'counter' : b.source === 'member' ? 'member' : 'booked';
         html += '<button type="button" class="slot ' + cls + pastc + '" data-bid="' + b.id + '" aria-label="場' + c + ' ' + pad(h) + ':00 ' + esc(whoOf(b)) + ' ' + STATUS[b.status] + '"><b>' + esc(whoOf(b)) + '</b>' + (b.status === 'booked' ? money(b.price) : STATUS[b.status]) + '</button>';
       }
     });
@@ -478,9 +496,9 @@ async function loadStats() {
   const groups = [['00–06', 0, 6], ['06–12', 6, 12], ['12–17', 12, 17], ['17–20', 17, 20], ['20–24', 20, 24]].map((g) => [g[0], byH.slice(g[1], g[2]).reduce((a, b) => a + b, 0)]);
   const mx = Math.max(1, ...groups.map((g) => g[1]));
   $('hourBars').innerHTML = groups.map((g) => '<div class="barrow"><span>' + g[0] + '</span><div class="track"><div class="fill" style="width:' + (g[1] / mx * 100).toFixed(1) + '%"></div></div><span class="v">' + g[1] + ' 小時</span></div>').join('');
-  const tc = { none: 0, m: 0, q: 0, y: 0 }; customers.forEach((c) => tc[tierNow(c)]++);
+  const tc = { none: 0, m: 0, q: 0, h: 0, y: 0 }; customers.forEach((c) => tc[tierNow(c)]++);
   const tm = Math.max(1, ...Object.values(tc));
-  $('tierBars').innerHTML = ['y', 'q', 'm', 'none'].map((k) => '<div class="barrow"><span>' + TIERS[k].n + '</span><div class="track"><div class="fill" style="width:' + (tc[k] / tm * 100).toFixed(1) + '%;' + (k === 'none' ? 'background:var(--mute)' : '') + '"></div></div><span class="v">' + tc[k] + ' 人</span></div>').join('');
+  $('tierBars').innerHTML = ['y', 'h', 'q', 'm', 'none'].map((k) => '<div class="barrow"><span>' + TIERS[k].n + '</span><div class="track"><div class="fill" style="width:' + (tc[k] / tm * 100).toFixed(1) + '%;' + (k === 'none' ? 'background:var(--mute)' : '') + '"></div></div><span class="v">' + tc[k] + ' 人</span></div>').join('');
 }
 $('statMonth').addEventListener('change', loadStats);
 

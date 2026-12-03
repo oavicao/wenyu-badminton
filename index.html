@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>文羽羽球館｜台中神岡 24 小時羽球場・8 面場線上預約</title>
-<meta name="description" content="文羽羽球館位於台中市神岡區三民路 121 號，24 小時營業、8 面羽球場，線上查空場直接預約。月繳、季繳、年繳會員享場租折扣與提前預約。">
+<meta name="description" content="文羽羽球館位於台中市神岡區三民路 121 號，24 小時營業、8 面羽球場，線上查空場直接預約。月繳、季繳、半年、一年會員每週固定包場，每小時折 10～40 元。">
 <link rel="canonical" href="https://we-nyu.com/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="文羽羽球館｜台中神岡 24 小時羽球場">
@@ -115,7 +115,17 @@ html{scroll-padding-top:72px;scroll-behavior:smooth}
 .bar .sum{margin-right:auto;font-size:15px}
 .bar .sum b{font-size:22px;white-space:nowrap}
 .bar .sum s{opacity:.6;margin-left:6px;white-space:nowrap}
-.plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.mgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.mgrid label:first-child{grid-column:1/-1}
+@media(max-width:520px){.mgrid{grid-template-columns:minmax(0,1fr)}}
+.msum{display:grid;gap:2px;background:var(--soft);border-radius:14px;padding:14px 16px}.msum b{font-size:17px}.msum span{color:var(--mute);font-size:14px}.msum .amt{margin-top:6px}
+.conf{margin:6px 0 0;font-size:14px;font-weight:700;color:var(--mute)}.conf.ok{color:light-dark(#2f7a3d,#7fd08d)}.conf.bad{color:var(--danger)}
+.plan .ex{font-size:13px;color:var(--mute);margin:4px 0 10px;line-height:1.6}.plan .ex b{color:var(--ink)}
+.mcard.h{background:linear-gradient(135deg,#d9d4c8 0%,#fbf9f4 20%,#e8e2d4 38%,#ffffff 52%,#ddd6c6 70%,#f6f2ea 86%,#cfc8b8 100%);color:#6a5326;box-shadow:inset 0 0 0 1px #c9a46799}
+.badge.h{background:linear-gradient(135deg,#e8e2d4,#ffffff 45%,#d9d1bf);color:#6a5326;box-shadow:inset 0 0 0 1px #c9a46799}
+.plan .metal.h{background:linear-gradient(90deg,#d9d1bf,#ffffff,#e8e2d4,#c9a467 85%,#f6f2ea)}
+.who .dot.h{background:linear-gradient(135deg,#e8e2d4,#fff 45%,#c9a467)}
+.plans{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+@media(max-width:1100px){.plans{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .plan{border:1px solid var(--line);border-radius:18px;padding:22px;display:flex;flex-direction:column;gap:10px;background:var(--bg)}
 .plan.hot{border:2px solid var(--court)}
 .plan h3{font-size:20px}
@@ -270,7 +280,7 @@ label.f input{font-size:16px;min-height:48px;border:1px solid var(--line);border
   <div class="wrap">
     <div>
       <h1>文羽羽球館</h1>
-      <p>週一到週日 24 小時營業，8 面場地隨時查空檔，選好時段直接預約。加入月繳、季繳或年繳會員，場租更省，還能提早搶場。</p>
+      <p>週一到週日 24 小時營業，8 面場地隨時查空檔，選好時段直接預約。加入會員就能每週固定包場，每小時折 10～40 元。</p>
       <div class="live">今天還有 <b id="freeCount">0</b> 個空時段</div>
       <div class="cta"><a class="btn lime" href="#book">立即預約場地</a><a class="btn ghost" href="#member">加入會員</a></div>
     </div>
@@ -324,10 +334,10 @@ label.f input{font-size:16px;min-height:48px;border:1px solid var(--line);border
 
 <section class="band" id="member" style="background:var(--soft)">
   <div class="wrap">
-    <div class="head"><div><h2>會員</h2><p>會員等級依繳費方式分為月繳、季繳、年繳，等級越高折扣越多、可以越早預約。</p></div></div>
+    <div class="head"><div><h2>會員</h2><p>會員＝每週固定包場。選好每週星期幾、場地和時段（一次最多 12 小時），整個會員期間自動保留。費用＝（該時段原價 − 折抵）× 每週時數 × 4 週 × 月數。</p></div></div>
     <div id="me"></div>
     <div class="plans" id="plans"></div>
-    <p class="note">價格與折扣為示範內容，正式上線前可依場館實際方案調整。</p>
+    <p class="note">原價：平日 08–18 點 NT$370、18–22 點 NT$450、22–08 點 NT$300；週六日 08–22 點 NT$450、22–08 點 NT$350（每面場每小時）。</p>
   </div>
 </section>
 
@@ -465,10 +475,22 @@ label.f input{font-size:16px;min-height:48px;border:1px solid var(--line);border
   </form>
 </dialog>
 
-<dialog id="dPay" aria-label="會員付款資訊">
+<dialog id="dPay" aria-label="辦理會員">
   <form class="dlg" id="payForm" novalidate>
-    <h3 id="payTitle"></h3>
-    <div><div class="amt" id="payAmt"></div><p style="margin:0;color:var(--mute)" id="paySub"></p></div>
+    <h3 id="mTitle">加入會員</h3>
+    <p style="margin:0;color:var(--mute);font-size:14px">會員就是每週固定包場：選好星期、場地和時段，整個會員期間每週都幫你保留。</p>
+    <div class="mgrid">
+      <label class="f">方案<select id="mPlan"></select></label>
+      <label class="f">第一次上場（決定每週星期幾）<select id="mStart"></select></label>
+      <label class="f">場地<select id="mCourt"><option value="1">場地 1</option><option value="2">場地 2</option><option value="3">場地 3</option><option value="4">場地 4</option><option value="5">場地 5</option><option value="6">場地 6</option><option value="7">場地 7</option><option value="8">場地 8</option></select></label>
+      <label class="f">開始時間<select id="mHour"><option value="0">00:00</option><option value="1">01:00</option><option value="2">02:00</option><option value="3">03:00</option><option value="4">04:00</option><option value="5">05:00</option><option value="6">06:00</option><option value="7">07:00</option><option value="8">08:00</option><option value="9">09:00</option><option value="10">10:00</option><option value="11">11:00</option><option value="12">12:00</option><option value="13">13:00</option><option value="14">14:00</option><option value="15">15:00</option><option value="16">16:00</option><option value="17">17:00</option><option value="18">18:00</option><option value="19" selected>19:00</option><option value="20">20:00</option><option value="21">21:00</option><option value="22">22:00</option><option value="23">23:00</option></select></label>
+      <label class="f">每次打幾小時（最多 12 小時）<select id="mHours"></select></label>
+    </div>
+    <div class="msum">
+      <b id="mSlot"></b><span id="mRange"></span><span id="mCalc"></span>
+      <div class="amt" id="payAmt"></div>
+      <p class="conf" id="mConf" role="status"></p>
+    </div>
     <div class="bank">
       <div>
         <small>銀行</small><b>中國信託（822）・南投分行</b>
@@ -477,10 +499,10 @@ label.f input{font-size:16px;min-height:48px;border:1px solid var(--line);border
       </div>
       <img src="pay-qr.png" alt="中國信託轉帳 QR Code，帳號 078540278654" width="132" height="132">
     </div>
-    <ol><li>用銀行 App 掃描 QR Code，或輸入上方帳號轉帳</li><li>轉帳後填入你的轉出帳號末五碼，按「送出申請」</li><li>館方確認入帳後就會開通，會員卡會自動更新</li></ol>
+    <ol><li>確認上方時段每週都有空，再用銀行 App 掃 QR Code 或照帳號轉帳上方金額</li><li>填入你的轉出帳號末五碼，按「送出申請」，場地會先幫你保留</li><li>館方確認入帳後就會開通，會員卡會自動升級</li></ol>
     <label class="f">轉出帳號末五碼<input id="payLast5" inputmode="numeric" maxlength="5" placeholder="例如 12345" autocomplete="off"></label>
     <p class="err" id="payErr" role="alert"></p>
-    <div class="row"><button class="btn line" type="button" id="payCancel">取消</button><button class="btn blue" type="submit" id="payGo">送出申請</button></div>
+    <div class="row"><button class="btn line" type="button" id="payCancel">取消</button><button class="btn blue" type="submit" id="payGo" disabled>送出申請</button></div>
   </form>
 </dialog>
 
@@ -516,11 +538,20 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':
 const money = (n) => 'NT$' + Math.round(n).toLocaleString('en-US');
 const COURTS = [1, 2, 3, 4, 5, 6, 7, 8], OPEN = 0, CLOSE = 24, DAYS = 21, WK = '日一二三四五六';
 const TIERS = {
-  none: { n: '非會員', off: 1, adv: 3 },
-  m: { n: '銀級會員', pay: '月繳', lv: '銀級', en: 'Silver', price: 800, per: '月', months: 1, off: 0.9, adv: 7, perks: ['場租 9 折', '可預約 7 天內的場地', '免費租拍（每次 1 支）'] },
-  q: { n: '金級會員', pay: '季繳', lv: '金級', en: 'Gold', price: 2100, per: '季', months: 3, off: 0.85, adv: 14, perks: ['場租 85 折', '可預約 14 天內的場地', '免費租拍（每次 2 支）', '平均每月 NT$700'] },
-  y: { n: '黑金級會員', pay: '年繳', lv: '黑金級', en: 'Black Gold', price: 7800, per: '年', months: 12, off: 0.8, adv: 21, perks: ['場租 8 折', '可預約 21 天內的場地', '免費租拍與毛巾', '平均每月 NT$650'] }
+  none: { n: '非會員', adv: 3 },
+  m: { n: '銀級會員', pay: '月繳', lv: '銀級', en: 'Silver', per: '月', months: 1, disc: 10, adv: 7 },
+  q: { n: '金級會員', pay: '季繳', lv: '金級', en: 'Gold', per: '季', months: 3, disc: 20, adv: 14 },
+  h: { n: '白金級會員', pay: '半年', lv: '白金級', en: 'Platinum', per: '半年', months: 6, disc: 30, adv: 21 },
+  y: { n: '黑金級會員', pay: '一年', lv: '黑金級', en: 'Black Gold', per: '年', months: 12, disc: 40, adv: 28 }
 };
+const PLAN_KEYS = ['m', 'q', 'h', 'y'];
+const perksOf = (k) => ['每週固定包場，期間自動保留', '每小時折 ' + TIERS[k].disc + ' 元', '臨時加訂可預約 ' + TIERS[k].adv + ' 天內'];
+const memQuote = (k, ds, h, hrs) => { let per = 0; for (let i = 0; i < hrs; i++) per += basePrice(ds, h + i) - TIERS[k].disc; const weeks = 4 * TIERS[k].months; return { per, weeks, total: per * weeks }; };
+const addDays = (ds, n) => { const d = new Date(ds + 'T00:00'); d.setDate(d.getDate() + n); return ymd(d); };
+const md = (ds) => { const d = new Date(ds + 'T00:00'); return (d.getMonth() + 1) + '/' + d.getDate(); };
+const wkOf = (ds) => WK[new Date(ds + 'T00:00').getDay()];
+const msLabel = (m) => '每週' + wkOf(m.start_date) + ' ' + pad(m.start_hour) + ':00–' + pad(m.start_hour + m.hours) + ':00・場地 ' + m.court;
+
 
 // 資料：示範版存在這台裝置；正式版改接資料庫，所有人看到同一張場地表
 // ---------- 資料層：有填 config.js 就用 Supabase，沒填就是示範模式（資料只存在這台裝置） ----------
@@ -539,13 +570,14 @@ const past = (ds, h) => new Date(ds + 'T' + pad(h) + ':00') <= new Date();
 
 let user = null;        // { id, email, name, phone, tier, exp, request, admin }
 let myBookings = [];
-let notices = [];      // 會員通知（館方取消預約、開通會員…）    // { id, date, court, hour, paid }
+let notices = [];      // 會員通知（館方取消預約、開通會員…）
+let myMs = null;       // 最近一筆固定包場（審核中或生效中）
 let busy = {};          // 日期 → { taken:Set, mine:Set }
 const tier = () => (user && user.tier && user.tier !== 'none' && user.exp && user.exp >= ymd(new Date()) ? user.tier : 'none');
 
 const ERR = {
   SLOT_TAKEN: '有時段剛被別人訂走了，請重新選擇', OUT_OF_RANGE: '這一天超出你可以預約的範圍', PAST_SLOT: '有時段已經過了',
-  NOT_LOGGED_IN: '請先登入', TOO_LATE: '開打前 24 小時內無法線上取消，請聯絡櫃檯', BAD_SLOTS: '一次最多預約 24 小時',
+  NOT_LOGGED_IN: '請先登入', HAS_PENDING: '你已經有一筆會員申請在審核中，館方確認後才能再申請', BAD_TIER: '請選擇方案', TOO_LATE: '開打前 24 小時內無法線上取消，請聯絡櫃檯', BAD_SLOTS: '一次最多預約 24 小時',
   'Invalid login credentials': 'Email 或密碼不正確', 'Email not confirmed': '請先到信箱點確認信，再回來登入',
   'User already registered': '這個 Email 已經註冊過，請直接登入',
   'provider is not enabled': '這個登入方式還沒在 Supabase 開啟', 'Unsupported provider': '這個登入方式還沒在 Supabase 開啟'
@@ -585,9 +617,8 @@ const demo = {
     return { taken, mine };
   },
   async book(ds, slots) {
-    const off = TIERS[tier()].off;
     if (slots.some((s) => fake(ds, s.court, s.hour) || mem.bookings.some((b) => b.date === ds && b.court === s.court && b.hour === s.hour))) throw new Error('SLOT_TAKEN');
-    slots.forEach((s) => mem.bookings.push({ id: mem.seq++, date: ds, court: s.court, hour: s.hour, paid: Math.round(basePrice(ds, s.hour) * off) }));
+    slots.forEach((s) => mem.bookings.push({ id: mem.seq++, date: ds, court: s.court, hour: s.hour, paid: basePrice(ds, s.hour) }));
     save(); return slots.length;
   },
   async mine() { return mem.bookings.slice(); },
@@ -598,13 +629,20 @@ const demo = {
   },
   async notices() { return (mem.notices || []).slice(-20).reverse(); },
   async readNotices() { (mem.notices || []).forEach((n) => { n.read_at = n.read_at || new Date().toISOString(); }); save(); },
-  async requestTier(k, last5) { // 示範：直接開通，正式版由館方在後台確認付款後開通
-    const p = mem.acct.p, today = ymd(new Date());
-    const from = p.tier === k && p.exp >= today ? new Date(p.exp + 'T00:00') : new Date();
-    from.setMonth(from.getMonth() + TIERS[k].months);
-    p.tier = k; p.exp = ymd(from); save();
-    return '示範模式直接開通' + TIERS[k].n + '，有效至 ' + p.exp.replace(/-/g, '/');
-  }
+  async quote(k, c, ds, h, hrs) {
+    const q = memQuote(k, ds, h, hrs), conflicts = [];
+    for (let w = 0; w < q.weeks; w++) { const d = addDays(ds, 7 * w); for (let i = 0; i < hrs; i++) if (fake(d, c, h + i) || mem.bookings.some((b) => b.date === d && b.court === c && b.hour === h + i)) { conflicts.push(d); break; } }
+    return Object.assign(q, { conflicts, last_date: addDays(ds, 7 * (q.weeks - 1)) });
+  },
+  async applyMembership(k, c, ds, h, hrs, last5) {
+    const q = await this.quote(k, c, ds, h, hrs); if (q.conflicts.length) throw new Error('SLOT_TAKEN');
+    for (let w = 0; w < q.weeks; w++) for (let i = 0; i < hrs; i++) mem.bookings.push({ id: mem.seq++, date: addDays(ds, 7 * w), court: c, hour: h + i, paid: basePrice(ds, h + i) - TIERS[k].disc, member: true });
+    const end = new Date(ds + 'T00:00'); end.setMonth(end.getMonth() + TIERS[k].months); end.setDate(end.getDate() - 1);
+    const p = mem.acct.p; p.tier = k; p.exp = ymd(end);
+    mem.ms = { plan: k, court: c, start_date: ds, start_hour: h, hours: hrs, weeks: q.weeks, total: q.total, end_date: p.exp, status: 'active', pay_last5: last5 }; save();
+    return '示範模式直接開通' + TIERS[k].n;
+  },
+  async myMembership() { return mem.ms || null; }
 };
 
 const live = {
@@ -639,14 +677,16 @@ const live = {
   },
   async book(ds, slots) { const { data, error } = await sb.rpc('book_slots', { d: ds, slots }); if (error) throw error; return data; },
   async mine() {
-    const { data, error } = await sb.from('bookings').select('id,date,court,hour,price').eq('user_id', user.id).eq('status', 'booked').gte('date', ymd(dayAt(-1))).order('date').order('hour');
+    const { data, error } = await sb.from('bookings').select('id,date,court,hour,price,source').eq('user_id', user.id).eq('status', 'booked').gte('date', ymd(dayAt(-1))).order('date').order('hour');
     if (error) throw error;
-    return (data || []).map((b) => ({ id: b.id, date: b.date, court: b.court, hour: b.hour, paid: b.price }));
+    return (data || []).map((b) => ({ id: b.id, date: b.date, court: b.court, hour: b.hour, paid: b.price, member: b.source === 'member' }));
   },
   async cancel(ids) { const { error } = await sb.rpc('cancel_my_bookings', { ids }); if (error) throw error; },
   async notices() { const { data, error } = await sb.from('notifications').select('id,kind,title,body,created_at,read_at').eq('user_id', user.id).order('created_at', { ascending: false }).limit(20); if (error) throw error; return data || []; },
   async readNotices() { const { error } = await sb.rpc('read_notifications'); if (error) throw error; },
-  async requestTier(k, last5) { const { error } = await sb.rpc('request_tier', { t: k, last5: last5 || null }); if (error) throw error; user.request = k; user.last5 = last5; return '已送出' + TIERS[k].pay + '（' + TIERS[k].lv + '）申請，館方確認入帳後就會開通'; }
+  async quote(k, c, ds, h, hrs) { const { data, error } = await sb.rpc('membership_quote', { p_plan: k, p_court: c, p_start: ds, p_hour: h, p_hours: hrs }); if (error) throw error; return { per: data.per_week, weeks: data.weeks, total: data.total, conflicts: data.conflicts || [], last_date: data.last_date }; },
+  async applyMembership(k, c, ds, h, hrs, last5) { const { error } = await sb.rpc('apply_membership', { p_plan: k, p_court: c, p_start: ds, p_hour: h, p_hours: hrs, p_last5: last5 || null }); if (error) throw error; return '已送出' + TIERS[k].pay + '（' + TIERS[k].lv + '）申請，場地已幫你保留，館方確認入帳後就會開通'; },
+  async myMembership() { const { data, error } = await sb.from('memberships').select('*').eq('user_id', user.id).in('status', ['pending', 'active']).order('created_at', { ascending: false }).limit(1); if (error) throw error; return (data && data[0]) || null; }
 };
 const api = LIVE ? live : demo;
 
@@ -733,9 +773,9 @@ function renderBar() {
   const list = picked(), bar = $('bar');
   bar.hidden = !list.length;
   if (!list.length) return;
-  const base = list.reduce((a, s) => a + s.price, 0), off = TIERS[tier()].off, total = base * off;
+  const total = list.reduce((a, s) => a + s.price, 0);
   const rs = ranges(list).map((r) => '場' + r.court + ' ' + pad(r.start) + ':00–' + pad(r.end) + ':00').join('、');
-  $('sum').innerHTML = '<div>' + esc(rs) + '</div><b>' + money(total) + '</b>' + (off < 1 ? '<s>' + money(base) + '</s> <span style="white-space:nowrap">' + esc(TIERS[tier()].n) + '價</span>' : '') + ' <span style="opacity:.75;white-space:nowrap">共 ' + list.length + ' 小時</span>';
+  $('sum').innerHTML = '<div>' + esc(rs) + '</div><b>' + money(total) + '</b> <span style="opacity:.75;white-space:nowrap">共 ' + list.length + ' 小時</span>';
 }
 
 // ---------- 數位會員卡 ----------
@@ -746,15 +786,17 @@ function cardHTML(u, t, big) {
   return '<div class="mcard ' + t + '" role="img" tabindex="0" aria-label="' + esc(T.n) + '數位會員卡，' + esc(u.name || '') + '，' + (t !== 'none' ? '有效至 ' + esc(u.exp) : '尚未開通') + '" data-card="1">' +
     '<div class="row1"><div class="brand2 eng">' + LOGO + '文羽羽球館</div><div class="lvl eng"><b>' + (t !== 'none' ? T.lv : '一般') + '</b><small>' + (t !== 'none' ? T.en + ' Member' : 'Guest') + '</small></div></div>' +
     '<div class="mid"><span class="emv" aria-hidden="true"></span><span class="no eng">' + memberNo(u) + '</span></div>' +
-    '<div class="row3 eng"><div><small>會員</small><b>' + esc(u.name || '會員') + '</b></div><div><small>' + (big ? '現在時間' : '有效期限') + '</small><b class="' + (big ? 'clock' : '') + '">' + (big ? '' : exp) + '</b></div><div style="text-align:right"><small>場租</small><b>' + (t !== 'none' ? Math.round(T.off * 100) / 10 + ' 折' : '原價') + '</b></div></div></div>';
+    '<div class="row3 eng"><div><small>會員</small><b>' + esc(u.name || '會員') + '</b></div><div><small>' + (big ? '現在時間' : '有效期限') + '</small><b class="' + (big ? 'clock' : '') + '">' + (big ? '' : exp) + '</b></div><div style="text-align:right"><small>固定場</small><b>' + (t !== 'none' && myMs && myMs.status === 'active' ? '週' + wkOf(myMs.start_date) + ' ' + pad(myMs.start_hour) + '–' + pad(myMs.start_hour + myMs.hours) : '—') + '</b></div></div></div>';
 }
 function infoHTML(u, t) {
   const T = TIERS[t];
   const left = t !== 'none' ? Math.ceil((new Date(u.exp + 'T23:59') - new Date()) / 864e5) : 0;
-  const req = u.request && TIERS[u.request] ? '<div class="paybox">已申請' + esc(TIERS[u.request].pay) + '（' + esc(TIERS[u.request].lv) + '）' + (u.last5 ? '，轉出帳號末五碼 ' + esc(u.last5) : '') + '，館方確認入帳後開通。<br><button class="linkbtn" style="color:var(--court);padding:0" type="button" data-pay="' + u.request + '">查看匯款帳號與 QR Code</button></div>' : '';
+  const ms = myMs;
+  const msBox = ms ? '<div class="paybox"><b>' + (ms.status === 'pending' ? '審核中・' : '我的固定場・') + esc(TIERS[ms.plan].pay) + '（' + esc(TIERS[ms.plan].lv) + '）</b><br>' + esc(msLabel(ms)) + '<br>' + md(ms.start_date) + ' 起共 ' + ms.weeks + ' 週・' + money(ms.total) +
+    (ms.status === 'pending' ? (ms.pay_last5 ? '・轉出末五碼 ' + esc(ms.pay_last5) : '') + '<br>場地已幫你保留，館方確認入帳後開通。' : '') + '</div>' : '';
   return '<div class="minfo"><h3>' + (t !== 'none' ? esc(T.lv) + '會員・' + esc(T.pay) : '還不是會員') + '</h3>' +
-    (t !== 'none' ? '<p>有效至 ' + esc(u.exp.replace(/-/g, '/')) + '，還有 ' + left + ' 天。</p><div class="perks">' + T.perks.map((x) => '<span>' + esc(x) + '</span>').join('') + '</div>' : '<p>加入月繳、季繳或年繳，就能拿到銀級、金級或黑金級會員卡。</p>') +
-    req + '<div class="row" style="flex-wrap:wrap"><button class="btn blue" type="button" data-show="1" style="flex:none">出示會員卡</button>' + (t !== 'none' ? '<button class="btn line" type="button" data-pay="' + t + '" style="flex:none">續約' + esc(T.pay) + '</button>' : '<a class="btn line" href="#member" style="flex:none">看會員方案</a>') + '</div><p style="font-size:13px">到櫃檯時點「出示會員卡」，卡片上會顯示即時時間，館方一眼就能確認不是截圖。</p></div>';
+    (t !== 'none' ? '<p>有效至 ' + esc(u.exp.replace(/-/g, '/')) + '，還有 ' + left + ' 天。</p><div class="perks">' + perksOf(t).map((x) => '<span>' + esc(x) + '</span>').join('') + '</div>' : '<p>選月繳、季繳、半年或一年，挑好每週固定的場地和時段，就能拿到銀級、金級、白金級或黑金級會員卡。</p>') +
+    msBox + '<div class="row" style="flex-wrap:wrap"><button class="btn blue" type="button" data-show="1" style="flex:none">出示會員卡</button>' + (ms && ms.status === 'pending' ? '' : t !== 'none' ? '<button class="btn line" type="button" data-pay="' + t + '" style="flex:none">續約' + esc(T.pay) + '</button>' : '<a class="btn line" href="#member" style="flex:none">看會員方案</a>') + '</div><p style="font-size:13px">到櫃檯時點「出示會員卡」，卡片上會顯示即時時間，館方一眼就能確認不是截圖。</p></div>';
 }
 let clockT = null;
 function showCard() {
@@ -763,8 +805,8 @@ function showCard() {
   const tick = () => { const el = document.querySelector('#dCard .clock'); if (el) { const d = new Date(); el.textContent = pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds()); } };
   tick(); clearInterval(clockT); clockT = setInterval(tick, 1000);
   const t = tier();
-  $('dCardHint').textContent = t !== 'none' ? '到櫃檯時出示這張卡，卡上時間會即時跳動' : '你還不是會員，加入月繳、季繳或年繳就能升級會員卡';
-  $('cardActs').innerHTML = (t !== 'none' ? '<button class="btn" type="button" data-ca="renew">續約' + TIERS[t].pay + '</button>' : '<button class="btn" type="button" data-ca="plans">加入會員</button>') +
+  $('dCardHint').textContent = t !== 'none' ? '到櫃檯時出示這張卡，卡上時間會即時跳動' : '你還不是會員，加入月繳、季繳、半年或一年就能升級會員卡';
+  $('cardActs').innerHTML = (myMs && myMs.status === 'pending' ? '' : t !== 'none' ? '<button class="btn" type="button" data-ca="renew">續約' + TIERS[t].pay + '</button>' : '<button class="btn" type="button" data-ca="plans">加入會員</button>') +
     (notices.length ? '<button class="btn" type="button" data-ca="notes">通知' + (notices.some((n) => !n.read_at) ? '（' + notices.filter((n) => !n.read_at).length + '）' : '') + '</button>' : '') + '<button class="btn" type="button" data-ca="mine">我的預約</button>' + (user.admin ? '<a class="btn" href="admin.html">管理後台</a>' : '') + '<button class="btn" type="button" data-ca="logout">登出</button>';
   openDlg('dCard');
 }
@@ -781,10 +823,12 @@ $('me').addEventListener('click', (e) => { const pb = e.target.closest('[data-pa
 function renderMe() {
   const u = user, t = tier();
   $('me').innerHTML = u ? '<div class="mwrap">' + cardHTML(u, t, false) + infoHTML(u, t) + '</div>' + (notices.length ? '<div class="notes"><h3>通知</h3><ul class="nlist">' + notices.slice(0, 5).map(noticeLi).join('') + '</ul></div>' : '') : '';
-  $('plans').innerHTML = ['m', 'q', 'y'].map((k) => {
-    const p = TIERS[k], cur = t === k, asked = u && u.request === k;
-    const label = asked ? '已申請・查看匯款資訊' : cur ? '再續一' + p.per : u ? (LIVE ? '申請' : '選擇') + p.pay : '登入後加入';
-    return '<div class="plan' + (k === 'q' ? ' hot' : '') + '"><div class="metal ' + k + '"></div>' + (k === 'q' ? '<span class="tag">最多人選</span>' : '') + '<div class="ttl"><h3>' + p.pay + '</h3><span class="badge ' + k + '">' + p.lv + '</span></div><div class="p">' + money(p.price) + '<small>／' + p.per + '</small></div><ul>' + p.perks.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul><button class="btn ' + (k === 'q' ? 'blue' : 'line') + '" type="button" data-join="' + k + '">' + label + '</button></div>';
+  const pend = myMs && myMs.status === 'pending';
+  $('plans').innerHTML = PLAN_KEYS.map((k) => {
+    const p = TIERS[k], cur = t === k, asked = pend && myMs.plan === k;
+    const ex = memQuote(k, '2026-12-02', 8, 2);
+    const label = asked ? '審核中' : pend ? '已有申請審核中' : cur ? '再續' + p.pay : u ? '選場地與時段' : '登入後加入';
+    return '<div class="plan' + (k === 'h' ? ' hot' : '') + '"><div class="metal ' + k + '"></div>' + (k === 'h' ? '<span class="tag">最划算</span>' : '') + '<div class="ttl"><h3>' + p.pay + '</h3><span class="badge ' + k + '">' + p.lv + '</span></div><div class="p">−' + p.disc + '<small> 元／小時</small></div><p class="ex">例：平日白天每週 2 小時<br>（370−' + p.disc + '）× 2 × 4 週 × ' + p.months + ' 個月 = <b>' + money(ex.total) + '</b></p><ul>' + perksOf(k).map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul><button class="btn ' + (k === 'h' ? 'blue' : 'line') + '" type="button" data-join="' + k + '"' + (pend ? ' disabled' : '') + '>' + label + '</button></div>';
   }).join('');
 }
 
@@ -810,12 +854,13 @@ function renderMine() {
   const now = new Date(), list = myBookings.filter((b) => new Date(b.date + 'T' + pad(b.hour) + ':00') > new Date(now - 36e5));
   const rs = ranges(list.slice().sort((a, b) => a.date.localeCompare(b.date) || a.court - b.court || a.hour - b.hour)).sort((a, b) => a.date.localeCompare(b.date) || a.start - b.start || a.court - b.court);
   if (!rs.length) { $('mineList').innerHTML = '<li class="empty">目前沒有預約。到上方場地表選個時段吧。</li>'; return; }
-  $('mineList').innerHTML = rs.map((r) => {
+  const MAX = 8, more = rs.length - MAX;
+  $('mineList').innerHTML = rs.slice(0, MAX).map((r) => {
     const d = new Date(r.date + 'T00:00'), start = new Date(r.date + 'T' + pad(r.start) + ':00'), can = start - now >= 864e5;
     const amt = r.items.reduce((a, b) => a + b.paid, 0), ids = r.items.map((b) => b.id).join(',');
-    return '<li><span class="when">' + (d.getMonth() + 1) + '/' + d.getDate() + '（週' + WK[d.getDay()] + '）' + pad(r.start) + ':00–' + pad(r.end) + ':00<small>場地 ' + r.court + '・' + money(amt) + '・到場付款</small></span>' +
+    return '<li><span class="when">' + (d.getMonth() + 1) + '/' + d.getDate() + '（週' + WK[d.getDay()] + '）' + pad(r.start) + ':00–' + pad(r.end) + ':00<small>場地 ' + r.court + '・' + money(amt) + (r.items[0].member ? '・固定場' : '・到場付款') + '</small></span>' +
       (can ? '<button class="linkbtn" type="button" data-cancel="' + esc(ids) + '">取消預約</button>' : '<small style="color:var(--mute)">24 小時內請聯絡櫃檯</small>') + '</li>';
-  }).join('');
+  }).join('') + (more > 0 ? '<li class="empty">還有 ' + more + ' 筆之後的預約（固定場每週自動保留）</li>' : '');
 }
 
 function renderWho() { const b = $('who'); if (!user) { b.textContent = '登入／註冊'; b.setAttribute('aria-label', '登入或註冊'); return; } const t = tier(); const un = notices.filter((n) => !n.read_at).length; b.innerHTML = '<span class="dot ' + t + '" aria-hidden="true"></span>會員' + (un ? '<span class="nb">' + un + '</span>' : ''); b.setAttribute('aria-label', '我的會員卡（' + TIERS[t].n + '）' + (un ? '，' + un + ' 則新通知' : '')); }
@@ -832,6 +877,7 @@ async function refresh(full) {
     if (day >= TIERS[tier()].adv) day = 0;
   }
   try { myBookings = user ? await api.mine() : []; } catch (e) { myBookings = []; }
+  try { myMs = user ? await api.myMembership() : null; } catch (e) { myMs = null; }
   busy = {};
   all();
   if (full && user && !/^09\d{8}$/.test(user.phone || '') && !askedComplete) { askedComplete = true; $('cpName').value = user.name || ''; $('cpPhone').value = ''; $('cpErr').textContent = ''; openDlg('complete'); }
@@ -913,7 +959,7 @@ $('cardActs').addEventListener('click', async (e) => {
   else if (a === 'plans') document.getElementById('member').scrollIntoView({ behavior: 'smooth' });
   else if (a === 'mine') document.getElementById('mine').scrollIntoView({ behavior: 'smooth' });
   else if (a === 'notes') { $('noticeList').innerHTML = notices.map(noticeLi).join(''); openDlg('dNotice'); }
-  else if (a === 'logout') { await api.signOut(); user = null; notices = []; sel.clear(); day = 0; await refresh(false); toast('已登出'); }
+  else if (a === 'logout') { await api.signOut(); user = null; notices = []; myMs = null; sel.clear(); day = 0; await refresh(false); toast('已登出'); }
 });
 $('logout').addEventListener('click', async () => { await api.signOut(); user = null; $('profile').close(); sel.clear(); day = 0; await refresh(false); toast('已登出'); });
 
@@ -936,10 +982,10 @@ async function book() {
   const btn = $('confirm'); btn.disabled = true;
   try {
     const n = await api.book(ds, list.map((s) => ({ court: s.court, hour: s.hour })));
-    const off = TIERS[tier()].off, d = new Date(ds + 'T00:00');
+    const d = new Date(ds + 'T00:00');
     sel.clear(); await refresh(false);
     $('doneList').innerHTML = ranges(list).map((r) => '<div>' + (d.getMonth() + 1) + '/' + d.getDate() + '（週' + WK[d.getDay()] + '）' + pad(r.start) + ':00–' + pad(r.end) + ':00・場地 ' + r.court + '</div>').join('') +
-      '<small>共 ' + n + ' 小時・' + money(list.reduce((a, s) => a + Math.round(s.price * off), 0)) + '・到場付款</small>';
+      '<small>共 ' + n + ' 小時・' + money(list.reduce((a, s) => a + s.price, 0)) + '・到場付款</small>';
     $('doneNote').textContent = '已經幫你保留好場地。要取消請在開打 24 小時前到「我的預約」操作，24 小時內請聯絡櫃檯。';
     openDlg('dDone');
   } catch (e) {
@@ -959,15 +1005,49 @@ $('mineList').addEventListener('click', async (e) => {
   catch (ex) { toast(errMsg(ex)); b.disabled = false; }
 });
 
-let payK = null;
+// ---------- 辦會員：選方案、開始日、場地、時段（一次最多 12 小時） ----------
+let mQ = null, mTimer = null;
 function openPay(k) {
-  payK = k; const T = TIERS[k], cur = tier() === k;
-  $('payTitle').textContent = (cur ? '續約' : '申請') + T.pay + '（' + T.lv + '）';
-  $('payAmt').textContent = money(T.price);
-  $('paySub').textContent = (cur ? '續約一' : '開通一') + T.per + '，' + T.perks[0] + '、' + T.perks[1];
-  $('payLast5').value = user && user.request === k && user.last5 ? user.last5 : '';
-  $('payErr').textContent = ''; openDlg('dPay');
+  if (myMs && myMs.status === 'pending') { toast('你的申請正在審核中'); return; }
+  $('mPlan').innerHTML = PLAN_KEYS.map((x) => '<option value="' + x + '"' + (x === k ? ' selected' : '') + '>' + TIERS[x].pay + '（' + TIERS[x].lv + '）每小時折 ' + TIERS[x].disc + ' 元</option>').join('');
+  const opts = []; for (let i = 1; i <= 28; i++) { const ds = ymd(dayAt(i)); opts.push('<option value="' + ds + '">' + md(ds) + '（週' + wkOf(ds) + '）</option>'); }
+  $('mStart').innerHTML = opts.join('');
+  if (myMs && myMs.status === 'active') { // 續約：預設接在原本固定場後面、同星期同時段同場地
+    let ds = addDays(myMs.start_date, 7 * myMs.weeks); while (ds <= ymd(new Date())) ds = addDays(ds, 7);
+    if ($('mStart').querySelector('option[value="' + ds + '"]')) $('mStart').value = ds;
+    $('mCourt').value = String(myMs.court); $('mHour').value = String(myMs.start_hour); fillHours(); $('mHours').value = String(myMs.hours);
+  }
+  $('mTitle').textContent = (tier() === k ? '續約' : '加入') + TIERS[k].pay + '會員';
+  $('payLast5').value = ''; $('payErr').textContent = '';
+  fillHours(); requote(); openDlg('dPay');
 }
+function fillHours() {
+  const h = +$('mHour').value, cur = +$('mHours').value || 2, max = Math.min(12, 24 - h);
+  $('mHours').innerHTML = Array.from({ length: max }, (_, i) => '<option value="' + (i + 1) + '">' + (i + 1) + ' 小時（到 ' + pad(h + i + 1) + ':00）</option>').join('');
+  $('mHours').value = String(Math.min(cur, max));
+}
+function mVals() { return { k: $('mPlan').value, ds: $('mStart').value, c: +$('mCourt').value, h: +$('mHour').value, hrs: +$('mHours').value }; }
+function requote() {
+  const v = mVals(), q = memQuote(v.k, v.ds, v.h, v.hrs);
+  $('mSlot').textContent = '每週' + wkOf(v.ds) + ' ' + pad(v.h) + ':00–' + pad(v.h + v.hrs) + ':00・場地 ' + v.c;
+  $('mRange').textContent = md(v.ds) + ' 起，共 ' + q.weeks + ' 週（到 ' + md(addDays(v.ds, 7 * (q.weeks - 1))) + '）';
+  $('mCalc').textContent = '每週 ' + money(q.per) + ' × 4 週 × ' + TIERS[v.k].months + ' 個月';
+  $('payAmt').textContent = money(q.total);
+  $('mConf').textContent = '正在確認這些時段有沒有空…'; $('mConf').className = 'conf'; $('payGo').disabled = true; mQ = null;
+  clearTimeout(mTimer);
+  mTimer = setTimeout(async () => {
+    const key = JSON.stringify(v);
+    try {
+      const r = await api.quote(v.k, v.c, v.ds, v.h, v.hrs);
+      if (key !== JSON.stringify(mVals())) return;
+      mQ = r; $('payAmt').textContent = money(r.total);
+      if (r.conflicts.length) { $('mConf').textContent = '有 ' + r.conflicts.length + ' 週已經被訂走：' + r.conflicts.slice(0, 6).map(md).join('、') + (r.conflicts.length > 6 ? '…' : '') + '。請換場地、時段或開始日期。'; $('mConf').className = 'conf bad'; }
+      else { $('mConf').textContent = '✓ 全部 ' + r.weeks + ' 週都有空，送出後就幫你保留'; $('mConf').className = 'conf ok'; $('payGo').disabled = false; }
+    } catch (e) { $('mConf').textContent = errMsg(e); $('mConf').className = 'conf bad'; }
+  }, 250);
+}
+['mPlan', 'mStart', 'mCourt', 'mHours'].forEach((id) => $(id).addEventListener('change', requote));
+$('mHour').addEventListener('change', () => { fillHours(); requote(); });
 $('payCopy').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText('078540278654'); toast('已複製帳號 078540278654'); } catch (e) { toast('請手動複製帳號：078540278654'); }
 });
@@ -975,10 +1055,12 @@ $('payCancel').addEventListener('click', () => $('dPay').close());
 $('payForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   const v = $('payLast5').value.replace(/\D/g, '');
+  if (!mQ || mQ.conflicts.length) return ($('payErr').textContent = '請先選一個每週都有空的時段');
   if (v.length !== 5) return ($('payErr').textContent = '請填 5 位數字的轉出帳號末五碼');
   const go = $('payGo'); go.disabled = true;
-  try { const msg = await api.requestTier(payK, v); $('dPay').close(); await refresh(true); toast(msg); }
-  catch (ex) { $('payErr').textContent = errMsg(ex); } finally { go.disabled = false; }
+  const m = mVals();
+  try { const msg = await api.applyMembership(m.k, m.c, m.ds, m.h, m.hrs, v); $('dPay').close(); busy = {}; await refresh(true); toast(msg); }
+  catch (ex) { $('payErr').textContent = errMsg(ex); requote(); } finally { go.disabled = !mQ || !!mQ.conflicts.length; }
 });
 function join(k) { openPay(k); }
 $('plans').addEventListener('click', (e) => {
