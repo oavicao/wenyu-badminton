@@ -94,7 +94,7 @@ $$;
 
 -- 各方案：可提前預約天數、月數、固定場每小時折抵（要改方案就改這裡，前台 index.html 的 TIERS 也要一起改）
 create or replace function public.tier_adv(t text) returns int
-language sql immutable as $$ select case t when 'm' then 7 when 'q' then 14 when 'h' then 21 when 'y' then 28 else 3 end $$;
+language sql immutable as $$ select 365 $$;  -- 所有人都可預約 365 天內（前台 DAYS 也是 365）
 
 create or replace function public.tier_months(t text) returns int
 language sql immutable as $$ select case t when 'm' then 1 when 'q' then 3 when 'h' then 6 when 'y' then 12 end $$;

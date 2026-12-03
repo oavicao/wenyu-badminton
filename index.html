@@ -67,6 +67,7 @@ html{scroll-padding-top:72px;scroll-behavior:smooth}
 @keyframes fly{0%,100%{transform:translate(0,0) rotate(-18deg)}50%{transform:translate(-24px,-14px) rotate(-10deg)}}
 .head{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap;margin-bottom:18px}
 .head p{margin:6px 0 0;color:var(--mute)}
+.dpick{display:flex;align-items:center;gap:10px;margin:0 0 8px;font-weight:700;font-size:15px}.dpick input{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;font:inherit;color-scheme:light dark}
 .dates{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 12px}
 .dates button{flex:none;scroll-snap-align:start;width:64px;min-height:68px;border-radius:12px;border:1px solid var(--line);background:var(--bg);display:grid;place-content:center;gap:0;line-height:1.25;position:relative}
 .dates button small{color:var(--mute);font-size:13px}
@@ -320,6 +321,7 @@ label.f input{font-size:16px;min-height:48px;border:1px solid var(--line);border
       <div><h2>場地預約</h2><p id="ruleTxt">每格 1 小時，可連選多格。平日 08:00–18:00 NT$370、18:00–22:00 NT$450、22:00–08:00 NT$300；週六日 08:00–22:00 NT$450、22:00–08:00 NT$350（每面場每小時）。</p></div>
     </div>
     <p class="note" id="modeNote" hidden style="margin:-6px 0 12px"></p>
+    <div class="dpick"><label for="pickDate">跳到日期</label><input type="date" id="pickDate"></div>
     <div class="dates" id="dates" aria-label="選擇日期"></div>
     <div class="legend"><span><i></i>可預約</span><span><i style="background:var(--lime);border-color:var(--lime)"></i>已選擇</span><span><i style="background:var(--court);border-color:var(--court)"></i>我的預約</span><span><i style="background:repeating-linear-gradient(135deg,var(--busy) 0 4px,transparent 4px 7px)"></i>已被預約</span></div>
     <div class="segs" id="segs" hidden></div>
@@ -366,7 +368,7 @@ label.f input{font-size:16px;min-height:48px;border:1px solid var(--line);border
     <div class="info">
       <div><h3>營業時間</h3><p>週一至週日 24 小時營業<br>深夜、清晨也能線上預約</p></div>
       <div><h3>場地與設備</h3><p>8 面標準羽球場、PU 運動地板<br>提供租拍、販售羽球與飲料</p></div>
-      <div><h3>預約與取消</h3><p>非會員可預約 3 天內的場地<br>開打前 24 小時以上可免費取消</p></div>
+      <div><h3>預約與取消</h3><p>線上可預約 365 天內的場地<br>開打前 24 小時以上可免費取消</p></div>
     </div>
   </div>
 </section>
@@ -536,16 +538,16 @@ label.f input{font-size:16px;min-height:48px;border:1px solid var(--line);border
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const money = (n) => 'NT$' + Math.round(n).toLocaleString('en-US');
-const COURTS = [1, 2, 3, 4, 5, 6, 7, 8], OPEN = 0, CLOSE = 24, DAYS = 21, WK = '日一二三四五六';
+const COURTS = [1, 2, 3, 4, 5, 6, 7, 8], OPEN = 0, CLOSE = 24, DAYS = 365, WK = '日一二三四五六';
 const TIERS = {
-  none: { n: '非會員', adv: 3 },
-  m: { n: '銀級會員', pay: '月繳', lv: '銀級', en: 'Silver', per: '月', months: 1, disc: 10, adv: 7 },
-  q: { n: '金級會員', pay: '季繳', lv: '金級', en: 'Gold', per: '季', months: 3, disc: 20, adv: 14 },
-  h: { n: '白金級會員', pay: '半年', lv: '白金級', en: 'Platinum', per: '半年', months: 6, disc: 30, adv: 21 },
-  y: { n: '黑金級會員', pay: '一年', lv: '黑金級', en: 'Black Gold', per: '年', months: 12, disc: 40, adv: 28 }
+  none: { n: '非會員', adv: 365 },
+  m: { n: '銀級會員', pay: '月繳', lv: '銀級', en: 'Silver', per: '月', months: 1, disc: 10, adv: 365 },
+  q: { n: '金級會員', pay: '季繳', lv: '金級', en: 'Gold', per: '季', months: 3, disc: 20, adv: 365 },
+  h: { n: '白金級會員', pay: '半年', lv: '白金級', en: 'Platinum', per: '半年', months: 6, disc: 30, adv: 365 },
+  y: { n: '黑金級會員', pay: '一年', lv: '黑金級', en: 'Black Gold', per: '年', months: 12, disc: 40, adv: 365 }
 };
 const PLAN_KEYS = ['m', 'q', 'h', 'y'];
-const perksOf = (k) => ['每週固定包場，期間自動保留', '每小時折 ' + TIERS[k].disc + ' 元', '臨時加訂可預約 ' + TIERS[k].adv + ' 天內'];
+const perksOf = (k) => ['每週固定包場，期間自動保留', '每小時折 ' + TIERS[k].disc + ' 元', '數位會員卡 ' + TIERS[k].lv];
 const memQuote = (k, ds, h, hrs) => { let per = 0; for (let i = 0; i < hrs; i++) per += basePrice(ds, h + i) - TIERS[k].disc; const weeks = 4 * TIERS[k].months; return { per, weeks, total: per * weeks }; };
 const addDays = (ds, n) => { const d = new Date(ds + 'T00:00'); d.setDate(d.getDate() + n); return ymd(d); };
 const md = (ds) => { const d = new Date(ds + 'T00:00'); return (d.getMonth() + 1) + '/' + d.getDate(); };
@@ -708,7 +710,7 @@ function renderSegs() {
 }
 
 function renderDates() {
-  const adv = TIERS[tier()].adv;
+  const adv = TIERS[tier()].adv, pk = $('pickDate'); pk.min = ymd(dayAt(0)); pk.max = ymd(dayAt(DAYS - 1)); pk.value = ymd(dayAt(day));
   $('dates').innerHTML = Array.from({ length: DAYS }, (_, i) => {
     const d = dayAt(i), lock = i >= adv;
     return '<button type="button" data-i="' + i + '" aria-pressed="' + (i === day) + '"' + (lock ? ' class="lock" aria-label="' + (d.getMonth() + 1) + '/' + d.getDate() + '，會員才能預約"' : '') + '><small>' + (i === 0 ? '今天' : '週' + WK[d.getDay()]) + '</small><b>' + (d.getMonth() + 1) + '/' + d.getDate() + '</b></button>';
@@ -967,6 +969,12 @@ $('logout').addEventListener('click', async () => { await api.signOut(); user = 
 $('dates').addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
   day = +b.dataset.i; sel.clear(); seg = autoSeg(); renderDates(); renderBoard();
+});
+$('pickDate').addEventListener('change', (e) => {
+  const v = e.target.value; if (!v) return;
+  const i = Math.round((new Date(v + 'T00:00') - dayAt(0)) / 864e5); if (i < 0 || i >= DAYS) return;
+  day = i; sel.clear(); seg = autoSeg(); renderDates(); renderBoard();
+  const btn = document.querySelector('#dates button[data-i="' + i + '"]'); if (btn) btn.scrollIntoView({ block: 'nearest', inline: 'center' });
 });
 $('board').addEventListener('click', (e) => {
   const ct = e.target.closest('[data-court]'); if (ct) { court = +ct.dataset.court; renderBoard(); const hp = document.querySelector('.hours'); if (hp && window.innerWidth < 860) hp.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
