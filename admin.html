@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>文羽羽球館 後台</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#2346c8">
-<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#1a1612">
+<link rel="icon" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
@@ -16,7 +16,7 @@
    PICTURE: 客人名冊表格與 8 面場 × 24 小時的登記格
    COLOUR and TYPE: 與前台相同的球場鈷藍＋羽球黃；Noto Sans TC
    LAYOUT: 頂部分頁（客人、場地、統計），內容在下方一欄 */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0f22);--ink:light-dark(#0e1326,#eef1fb);--mute:light-dark(#5a6178,#9aa3c0);--line:light-dark(#e3e6f0,#1f2747);--soft:light-dark(#f1f4fd,#121a36);--court:light-dark(#2346c8,#3a5ce0);--lime:#d4f04c;--limeink:#1b2200;--warn:light-dark(#9a5b00,#ffc56b);--warnbg:light-dark(#fff3dc,#3a2a0a);--danger:light-dark(#c42b2b,#ff7b7b);--done:light-dark(#e9ebf2,#1a2140)}
+:root{color-scheme:light dark;--bg:light-dark(#fbf8f3,#14110e);--ink:light-dark(#221c15,#f2ebe0);--mute:light-dark(#7a6d5e,#ab9e8b);--line:light-dark(#e8dfd2,#2e2720);--soft:light-dark(#f3ede3,#1d1814);--court:light-dark(#2e251d,#8c6c44);--head:#1a1612;--lime:#c9a467;--limeink:#1e1609;--warn:light-dark(#9a5b00,#ffc56b);--warnbg:light-dark(#fff3dc,#3a2a0a);--danger:light-dark(#c42b2b,#ff7b7b);--done:light-dark(#e9ebf2,#1a2140)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
@@ -24,13 +24,13 @@ h1,h2,h3{line-height:1.15;margin:0;text-wrap:balance}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--lime);outline-offset:2px}
-.top{position:sticky;top:0;z-index:20;background:var(--court);color:#fff;display:flex;align-items:center;gap:8px 14px;padding:10px max(4vw,16px);flex-wrap:wrap}
+.top{position:sticky;top:0;z-index:20;background:var(--head);color:#f3e9d6;box-shadow:0 1px 0 #c9a46740;display:flex;align-items:center;gap:8px 14px;padding:10px max(4vw,16px);flex-wrap:wrap}
 .brand{font-weight:900;font-size:19px;margin-right:auto;display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none}
-.brand svg{width:32px;height:32px}
+.brand img{height:38px;width:auto;display:block}
 .brand small{font-weight:500;font-size:14px;opacity:.8}
 .tabs{display:flex;gap:4px;overflow-x:auto}
 .tabs button{border:0;background:transparent;color:#fff;font-weight:700;padding:0 14px;min-height:44px;border-radius:10px;white-space:nowrap}
-.tabs button[aria-pressed=true]{background:#fff;color:var(--court)}
+.tabs button[aria-pressed=true]{background:#c9a467;color:#1e1609}
 .tabs .badge{display:inline-block;background:var(--lime);color:var(--limeink);border-radius:999px;font-size:12px;padding:0 7px;margin-left:6px}
 .me{display:flex;gap:8px;align-items:center;font-size:14px}
 .me button{border:0;background:#ffffff22;color:#fff;border-radius:10px;min-height:40px;padding:0 12px;font-weight:700}
@@ -91,7 +91,7 @@ tbody tr:hover{background:var(--soft)}
 .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
 .cols h3{font-size:18px;margin-bottom:12px}
 dialog{border:0;border-radius:20px;padding:0;width:min(560px,calc(100vw - 24px));max-height:calc(100vh - 24px);background:var(--bg);color:var(--ink);box-shadow:0 20px 60px #0005}
-dialog::backdrop{background:#0a0f22aa}
+dialog::backdrop{background:#14110ecc}
 .dlg{padding:22px;display:grid;gap:14px}
 .dlg h3{font-size:22px}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
@@ -121,7 +121,7 @@ dialog::backdrop{background:#0a0f22aa}
 <body>
 <header class="top">
   <a class="brand" href="index.html" aria-label="回到文羽羽球館前台">
-    <svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#fff"/><path d="M13 8h14l-4 18h-6z" fill="#2346c8"/><circle cx="20" cy="29" r="5" fill="#d4f04c" stroke="#2346c8" stroke-width="1.5"/></svg>
+    <img src="logo-light.png" alt="" width="27" height="38">
     文羽羽球館 <small>管理後台</small>
   </a>
   <nav class="tabs" id="tabs" hidden aria-label="後台分頁">

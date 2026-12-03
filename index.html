@@ -10,11 +10,11 @@
 <meta property="og:title" content="文羽羽球館｜台中神岡 24 小時羽球場">
 <meta property="og:description" content="24 小時營業、8 面羽球場，線上查空場直接預約。">
 <meta property="og:url" content="https://we-nyu.com/">
-<meta property="og:image" content="https://we-nyu.com/icon-512.png">
+<meta property="og:image" content="https://we-nyu.com/og.png">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": ["SportsActivityLocation", "LocalBusiness"], "@id": "https://we-nyu.com/#business", "name": "文羽羽球館", "url": "https://we-nyu.com/", "telephone": "+886-976-117-455", "image": "https://we-nyu.com/icon-512.png", "address": {"@type": "PostalAddress", "streetAddress": "三民路121號", "addressLocality": "神岡區", "addressRegion": "台中市", "postalCode": "429", "addressCountry": "TW"}, "geo": {"@type": "GeoCoordinates", "latitude": 24.2620314, "longitude": 120.6562539}, "hasMap": "https://maps.app.goo.gl/YZsuKsMXR7sR44DT7", "openingHoursSpecification": [{"@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], "opens": "00:00", "closes": "23:59"}], "priceRange": "NT$300–450／小時", "sport": "Badminton"}</script>
-<meta name="theme-color" content="#2346c8">
+<meta name="theme-color" content="#1a1612">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon-192.png">
+<link rel="icon" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -28,7 +28,7 @@
    PICTURE: 透視角度的羽球場與飛行中的羽球；預約格子表本身就是主角
    COLOUR and TYPE: 球場鈷藍為底色、白色場線、羽球螢光黃當重點；Noto Sans TC 900 標題
    LAYOUT: 頂部品牌＋場景，接著日期列與場地格子表，會員方案、我的預約、場館資訊、加到主畫面 */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0f22);--ink:light-dark(#0e1326,#eef1fb);--mute:light-dark(#5a6178,#9aa3c0);--line:light-dark(#e3e6f0,#1f2747);--soft:light-dark(#f1f4fd,#121a36);--court:light-dark(#2346c8,#3a5ce0);--court2:light-dark(#1a389f,#2a46b8);--lime:#d4f04c;--limeink:#1b2200;--busy:light-dark(#e9ebf2,#1a2140);--danger:light-dark(#c42b2b,#ff7b7b)}
+:root{color-scheme:light dark;--bg:light-dark(#fbf8f3,#14110e);--ink:light-dark(#221c15,#f2ebe0);--mute:light-dark(#7a6d5e,#ab9e8b);--line:light-dark(#e8dfd2,#2e2720);--soft:light-dark(#f3ede3,#1d1814);--court:light-dark(#2e251d,#8c6c44);--court2:light-dark(#3b3026,#6f5535);--head:#1a1612;--lime:#c9a467;--limeink:#1e1609;--busy:light-dark(#ebe4d9,#221c17);--danger:light-dark(#b3361f,#ff8a73)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip;padding-bottom:calc(64px + env(safe-area-inset-bottom))}
@@ -41,14 +41,14 @@ button{cursor:pointer}
 .band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
 html{scroll-padding-top:72px;scroll-behavior:smooth}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
-.top{position:sticky;top:0;z-index:20;background:var(--court);color:#fff;display:flex;align-items:center;gap:12px;padding:10px max(5vw,16px)}
+.top{position:sticky;top:0;z-index:20;background:var(--head);color:#f3e9d6;box-shadow:0 1px 0 #c9a46740;display:flex;align-items:center;gap:12px;padding:10px max(5vw,16px)}
 .brand{display:flex;align-items:center;gap:10px;font-weight:900;font-size:20px;text-decoration:none;color:#fff;margin-right:auto}
-.brand svg{width:34px;height:34px}
+.brand img{height:42px;width:auto;display:block}
 .top nav{display:flex;gap:4px}
-.top nav a{color:#fff;text-decoration:none;padding:10px 12px;border-radius:8px;font-weight:500}
-.top nav a:hover{background:#ffffff22}
+.top nav a{color:#f3e9d6;text-decoration:none;padding:10px 12px;border-radius:8px;font-weight:500}
+.top nav a:hover{background:#c9a46726}
 .who{border:0;background:var(--lime);color:var(--limeink);font-weight:700;border-radius:999px;padding:10px 16px;min-height:44px;white-space:nowrap}
-.hero{background:var(--court);color:#fff;padding:clamp(24px,4vw,56px) max(5vw,16px) 0;overflow:hidden}
+.hero{background:radial-gradient(120% 90% at 80% 0%,#3a2f23,transparent 60%),var(--head);color:#f3e9d6;padding:clamp(24px,4vw,56px) max(5vw,16px) 0;overflow:hidden}
 .hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:24px;align-items:end}
 .hero h1{font-size:clamp(40px,7vw,64px);font-weight:900;letter-spacing:.02em}
 .hero p{font-size:17px;color:#dfe6ff;max-width:30em}
@@ -59,6 +59,7 @@ html{scroll-padding-top:72px;scroll-behavior:smooth}
 .btn.lime{background:var(--lime);color:var(--limeink)}
 .btn.ghost{background:transparent;color:#fff;box-shadow:inset 0 0 0 2px #ffffff88}
 .btn.blue{background:var(--court);color:#fff}
+.brand span{background:linear-gradient(180deg,#f4e3bd,#c9a467 60%,#a9844e);-webkit-background-clip:text;background-clip:text;color:transparent;letter-spacing:.04em}
 .btn.line{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .scene{width:100%;aspect-ratio:16/10;display:block}
@@ -88,8 +89,8 @@ html{scroll-padding-top:72px;scroll-behavior:smooth}
 .cell.mine{background:var(--court);color:#fff;font-weight:700;border-color:var(--court)}
 .floor{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;background:var(--soft);padding:12px;border-radius:18px;border:2px solid var(--line)}
 .court{position:relative;min-height:104px;border:0;border-radius:12px;background:var(--court);color:#fff;text-align:left;padding:12px 14px;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;overflow:hidden}
-.court::before{content:"";position:absolute;inset:8px;border:2px solid #ffffff55;border-radius:4px;pointer-events:none}
-.court::after{content:"";position:absolute;left:50%;top:8px;bottom:8px;width:2px;background:#ffffff40;pointer-events:none}
+.court::before{content:"";position:absolute;inset:8px;border:2px solid #c9a46780;border-radius:4px;pointer-events:none}
+.court::after{content:"";position:absolute;left:50%;top:8px;bottom:8px;width:2px;background:#c9a46766;pointer-events:none}
 .court b{position:relative;font-size:34px;font-weight:900;line-height:1}
 .court span{position:relative;font-size:13px;opacity:.9}
 .court i{position:absolute;top:12px;right:12px;font-style:normal;background:var(--lime);color:var(--limeink);font-size:12px;font-weight:700;border-radius:999px;padding:1px 8px}
@@ -137,10 +138,11 @@ html{scroll-padding-top:72px;scroll-behavior:smooth}
 .mcard.y .lvl b,.mcard.y .no,.mcard.y .row3 b,.mcard.y .brand2{text-shadow:none;filter:drop-shadow(0 1px 0 #000);background:linear-gradient(180deg,#fff1b8 0%,#e8c766 35%,#a87a20 65%,#f3d67a 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
 .mcard.y .brand2 svg{color:#e8c766}
 .mcard.y small{color:#c9a95a}
-.mcard.none{background:linear-gradient(135deg,#1b2350,#2b3a8f 45%,#16204a);color:#e9edff}
+.mcard.none{background:linear-gradient(135deg,#2a221a,#4a3b2c 45%,#211a14);color:#f1e6d2}
 .mcard .row1{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
 .mcard .brand2{display:flex;align-items:center;gap:8px;font-weight:900;font-size:clamp(15px,4.2vw,18px)}
-.mcard .brand2 svg{width:28px;height:28px;filter:drop-shadow(0 1px 0 #ffffff80)}
+.mcard .brand2 .mk{width:22px;height:31px;flex:none;background:url(logo.png) center/contain no-repeat;filter:drop-shadow(0 1px 0 #ffffff80)}
+.mcard.y .brand2 .mk,.mcard.none .brand2 .mk{background-image:url(logo-light.png);filter:none}
 .mcard .lvl{text-align:right;line-height:1.15}
 .mcard .lvl b{display:block;font-size:clamp(18px,5.4vw,24px);font-weight:900}
 .mcard .lvl small{font-size:12px;opacity:.75}
@@ -180,7 +182,7 @@ html{scroll-padding-top:72px;scroll-behavior:smooth}
 .paybox{background:var(--bg);border:1px dashed var(--line);border-radius:12px;padding:10px 14px;font-size:14px}
 #dCard{width:min(520px,calc(100vw - 24px));background:transparent;box-shadow:none}
 #dCard .dlg{padding:0;gap:16px}
-#dCard::backdrop{background:#05081ae6;backdrop-filter:blur(6px)}
+#dCard::backdrop{background:#0d0b09e6;backdrop-filter:blur(6px)}
 #dCard .mcard{cursor:default}
 #dCard p{margin:0;text-align:center;color:#fff}
 .cacts{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}.cacts .btn{background:#ffffff1a;color:#fff;box-shadow:inset 0 0 0 1px #ffffff40;text-decoration:none}
@@ -226,7 +228,7 @@ footer{padding:28px max(5vw,16px);color:var(--mute);font-size:14px;text-align:ce
 .tabs a{flex:1;text-align:center;text-decoration:none;color:var(--mute);font-size:13px;padding:8px 0;min-height:56px;display:grid;place-content:center;gap:2px}
 .tabs a svg{width:22px;height:22px;margin:0 auto}
 dialog{border:0;border-radius:20px;padding:0;width:min(420px,calc(100vw - 32px));background:var(--bg);color:var(--ink);box-shadow:0 20px 60px #0005}
-dialog::backdrop{background:#0a0f22aa}
+dialog::backdrop{background:#14110ecc}
 .dlg{padding:24px;display:grid;gap:14px}
 .dlg h3{font-size:22px}
 label.f{display:grid;gap:6px;font-weight:500;font-size:15px}
@@ -246,8 +248,7 @@ label.f input{font-size:16px;min-height:48px;border:1px solid var(--line);border
 <body>
 <header class="top">
   <a class="brand" href="#top" aria-label="文羽羽球館 首頁">
-    <svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#fff"/><path d="M13 8h14l-4 18h-6z" fill="#2346c8"/><circle cx="20" cy="29" r="5" fill="#d4f04c" stroke="#2346c8" stroke-width="1.5"/></svg>
-    文羽羽球館
+    <img src="logo-light.png" alt="" width="30" height="42"><span>文羽羽球館</span>
   </a>
   <nav aria-label="主選單"><a href="#book">場地預約</a><a href="#member">會員方案</a><a href="#info">場館資訊</a><a href="guide/">羽球指南</a><a href="#app">加到主畫面</a></nav>
   <button class="who" id="who" type="button">登入／註冊</button>
@@ -262,28 +263,28 @@ label.f input{font-size:16px;min-height:48px;border:1px solid var(--line);border
       <div class="cta"><a class="btn lime" href="#book">立即預約場地</a><a class="btn ghost" href="#member">加入會員</a></div>
     </div>
     <svg class="scene" viewBox="0 0 640 400" aria-label="羽球場與飛行中的羽球插圖" role="img">
-      <defs><linearGradient id="fl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a5ce0"/><stop offset="1" stop-color="#1a389f"/></linearGradient></defs>
+      <defs><linearGradient id="fl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a3c2e"/><stop offset="1" stop-color="#2a2119"/></linearGradient></defs>
       <polygon points="170,150 470,150 640,400 0,400" fill="url(#fl)"/>
       <polygon points="170,150 470,150 476,158 164,158" fill="#ffffff22"/>
-      <g fill="none" stroke="#fff" stroke-width="3" opacity=".9">
+      <g fill="none" stroke="#e6d2a6" stroke-width="3" opacity=".9">
         <polygon points="190,160 450,160 600,400 40,400"/>
         <line x1="320" y1="160" x2="320" y2="400"/>
         <line x1="207" y1="186" x2="433" y2="186"/>
         <line x1="150" y1="250" x2="490" y2="250"/>
         <line x1="208" y1="160" x2="78" y2="400"/><line x1="432" y1="160" x2="562" y2="400"/>
       </g>
-      <rect x="120" y="262" width="400" height="8" fill="#0e1326" opacity=".35"/>
-      <g stroke="#fff" stroke-width="2"><line x1="118" y1="200" x2="118" y2="270"/><line x1="522" y1="200" x2="522" y2="270"/></g>
-      <path d="M118 202 L522 202 L522 236 L118 236 Z" fill="#ffffff18" stroke="#fff" stroke-width="2"/>
+      <rect x="120" y="262" width="400" height="8" fill="#0d0b09" opacity=".35"/>
+      <g stroke="#e6d2a6" stroke-width="2"><line x1="118" y1="200" x2="118" y2="270"/><line x1="522" y1="200" x2="522" y2="270"/></g>
+      <path d="M118 202 L522 202 L522 236 L118 236 Z" fill="#ffffff10" stroke="#e6d2a6" stroke-width="2"/>
       <g stroke="#ffffff55" stroke-width="1">
         <path d="M118 213H522M118 224H522"/><path d="M160 202v34M200 202v34M240 202v34M280 202v34M320 202v34M360 202v34M400 202v34M440 202v34M480 202v34"/>
       </g>
-      <path d="M90 330 Q 300 20 500 110" fill="none" stroke="#d4f04c" stroke-width="3" stroke-dasharray="2 12" stroke-linecap="round" opacity=".8"/>
+      <path d="M90 330 Q 300 20 500 110" fill="none" stroke="#c9a467" stroke-width="3" stroke-dasharray="2 12" stroke-linecap="round" opacity=".8"/>
       <g class="shuttle" style="transform-origin:500px 110px">
         <g transform="translate(500 110) rotate(35)">
           <path d="M-22 -50 L22 -50 L9 0 L-9 0 Z" fill="#fff"/>
-          <path d="M-13 -50 L-5 0M0 -50V0M13 -50 L5 0M-20 -34H20" stroke="#2346c8" stroke-width="2"/>
-          <ellipse cx="0" cy="8" rx="11" ry="12" fill="#d4f04c"/>
+          <path d="M-13 -50 L-5 0M0 -50V0M13 -50 L5 0M-20 -34H20" stroke="#8c6c44" stroke-width="2"/>
+          <ellipse cx="0" cy="8" rx="11" ry="12" fill="#c9a467"/>
           <ellipse cx="-3" cy="5" rx="4" ry="5" fill="#fff" opacity=".6"/>
         </g>
       </g>
@@ -685,7 +686,7 @@ function renderBar() {
 
 // ---------- 數位會員卡 ----------
 const memberNo = (u) => { let h = 0; const s = String(u.id || u.email || ''); for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; const n = String(h).padStart(10, '0').slice(-10); return 'WY ' + n.slice(0, 2) + ' ' + n.slice(2, 6) + ' ' + n.slice(6); };
-const LOGO = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M13 7h14l-4 18h-6z" fill="currentColor" opacity=".85"/><path d="M16 7l1.5 18M20 7v18M24 7l-1.5 18" stroke="#ffffff" stroke-opacity=".5" stroke-width="1"/><circle cx="20" cy="29" r="5.5" fill="currentColor"/></svg>';
+const LOGO = '<span class="mk" aria-hidden="true"></span>';
 function cardHTML(u, t, big) {
   const T = TIERS[t], exp = t !== 'none' && u.exp ? u.exp.replace(/-/g, '/') : '—';
   return '<div class="mcard ' + t + '" role="img" tabindex="0" aria-label="' + esc(T.n) + '數位會員卡，' + esc(u.name || '') + '，' + (t !== 'none' ? '有效至 ' + esc(u.exp) : '尚未開通') + '" data-card="1">' +
