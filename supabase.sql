@@ -173,28 +173,7 @@ language sql stable security definer set search_path = public as $$
   from bookings b where b.date = d and b.status <> 'cancelled'
 $$;
 
--- 預約：slots = [{"court":1,"hour":18}, ...]，全部成功或全部失敗
-create or replace function public.book_slots(d date, slots jsonb)
-returns int language plpgsql security definer set search_path = public as $$
-declare
-  me profiles; t text; s jsonb; c int; h int; n int := 0;
-begin
-  select * into me from profiles where id = auth.uid();
-  if me.id is null then raise exception 'NOT_LOGGED_IN'; end if;
-  t := tier_now(me);
-  if d < tw_today() or d >= tw_today() + tier_adv(t) then raise exception 'OUT_OF_RANGE'; end if;
-  if jsonb_array_length(slots) = 0 or jsonb_array_length(slots) > 24 then raise exception 'BAD_SLOTS'; end if;
-  for s in select * from jsonb_array_elements(slots) loop
-    c := (s ->> 'court')::int; h := (s ->> 'hour')::int;
-    if (d + make_time(h, 0, 0)) <= tw_now() then raise exception 'PAST_SLOT'; end if;
-    insert into bookings (user_id, date, court, hour, price)
-    values (me.id, d, c, h, slot_price(d, h));
-    n := n + 1;
-  end loop;
-  return n;
-exception when unique_violation then
-  raise exception 'SLOT_TAKEN';
-end $$;
+-- 預約函式 book_slots 在第 9 節（含 LINE 預約成功通知）
 
 -- 取消自己的預約（開打前 24 小時以上）
 create or replace function public.cancel_my_bookings(ids bigint[])
@@ -330,11 +309,11 @@ begin
 end $$;
 
 -- 權限：這些函式只給登入者（busy_slots 也開放給未登入訪客）
-revoke execute on function public.book_slots(date, jsonb), public.cancel_my_bookings(bigint[]),
+revoke execute on function public.cancel_my_bookings(bigint[]),
   public.membership_quote(text, int, date, int, int), public.apply_membership(text, int, date, int, int, text),
   public.approve_membership(bigint), public.reject_membership(bigint),
   public.update_my_profile(text, text), public.admin_customers() from public, anon;
-grant execute on function public.book_slots(date, jsonb), public.cancel_my_bookings(bigint[]),
+grant execute on function public.cancel_my_bookings(bigint[]),
   public.membership_quote(text, int, date, int, int), public.apply_membership(text, int, date, int, int, text),
   public.approve_membership(bigint), public.reject_membership(bigint),
   public.update_my_profile(text, text), public.admin_customers() to authenticated;
@@ -413,3 +392,130 @@ grant execute on function public.read_notifications() to authenticated;
 -- 先用前台註冊一個帳號，再把下面的 email 換掉、單獨執行這一行：
 -- update public.profiles set is_admin = true where email = 'owner@example.com';
 update public.profiles set is_admin = true where lower(email) in ('plmokn2312660@gmail.com', 'ycaxiom@gmail.com');
+
+-- ---------- 9. LINE 串接（綁定 LINE、LINE 登入、LINE 推播通知）----------
+-- 會員綁定的 LINE 帳號（由 Edge Function line-auth 寫入，前台不能自己改）
+alter table public.profiles add column if not exists line_user_id text;
+alter table public.profiles add column if not exists line_name text;
+alter table public.profiles add column if not exists line_picture text;
+alter table public.profiles add column if not exists line_linked_at timestamptz;
+create unique index if not exists profiles_line_user_idx on public.profiles (line_user_id) where line_user_id is not null;
+alter table public.notifications add column if not exists line_sent_at timestamptz;
+alter table public.profiles add column if not exists exp_reminded date;  -- 已提醒過到期的那個到期日
+
+-- 會員只能讀自己的資料，但 line_user_id 不能從前台改（profiles 本來就沒開 update 權限，改資料都走函式）
+-- 解除綁定：用 LINE 註冊的帳號（沒有 Email）不能解除，否則會登不進來
+create or replace function public.unlink_line() returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'NOT_LOGGED_IN'; end if;
+  if exists (select 1 from profiles where id = auth.uid() and coalesce(email, '') like '%@line.we-nyu.com') then raise exception 'LINE_ONLY'; end if;
+  update profiles set line_user_id = null, line_name = null, line_picture = null, line_linked_at = null where id = auth.uid();
+end $$;
+revoke execute on function public.unlink_line() from public, anon;
+grant execute on function public.unlink_line() to authenticated;
+
+-- 預約：slots = [{"court":1,"hour":18}, ...]，全部成功或全部失敗
+-- 自己線上預約成功：只推 LINE（網站上已經有成功畫面，所以直接標成已讀，不會在會員卡多一則通知）
+create or replace function public.book_slots(d date, slots jsonb)
+returns int language plpgsql security definer set search_path = public as $$
+declare
+  me profiles; t text; s jsonb; c int; h int; n int := 0; total int := 0; lines text := '';
+begin
+  select * into me from profiles where id = auth.uid();
+  if me.id is null then raise exception 'NOT_LOGGED_IN'; end if;
+  t := tier_now(me);
+  if d < tw_today() or d >= tw_today() + tier_adv(t) then raise exception 'OUT_OF_RANGE'; end if;
+  if jsonb_array_length(slots) = 0 or jsonb_array_length(slots) > 24 then raise exception 'BAD_SLOTS'; end if;
+  for s in select * from jsonb_array_elements(slots) order by (value ->> 'court')::int, (value ->> 'hour')::int loop
+    c := (s ->> 'court')::int; h := (s ->> 'hour')::int;
+    if (d + make_time(h, 0, 0)) <= tw_now() then raise exception 'PAST_SLOT'; end if;
+    insert into bookings (user_id, date, court, hour, price)
+    values (me.id, d, c, h, slot_price(d, h));
+    n := n + 1; total := total + slot_price(d, h);
+    if n <= 6 then lines := lines || E'\n' || slot_label(d, h, c); end if;
+  end loop;
+  if me.line_user_id is not null then
+    insert into notifications (user_id, kind, title, body, read_at)
+    values (me.id, 'self_booked', '預約成功（' || n || ' 小時）',
+            ltrim(lines, E'\n') || case when n > 6 then E'\n…共 ' || n || ' 小時' else '' end || E'\n合計 NT$' || total || '，到場付款即可。', now());
+  end if;
+  return n;
+exception when unique_violation then
+  raise exception 'SLOT_TAKEN';
+end $$;
+revoke execute on function public.book_slots(date, jsonb) from public, anon;
+grant execute on function public.book_slots(date, jsonb) to authenticated;
+
+-- 會員快到期提醒：到期前 7 天發一次（每天由排程呼叫）
+create or replace function public.remind_expiring() returns int
+language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  with due as (
+    update profiles set exp_reminded = tier_exp
+     where tier <> 'none' and tier_exp between tw_today() and tw_today() + 7
+       and exp_reminded is distinct from tier_exp
+    returning id, tier_exp
+  )
+  insert into notifications (user_id, kind, title, body)
+  select id, 'expiring', '會員即將到期', '你的會員將於 ' || to_char(tier_exp, 'YYYY/MM/DD') || ' 到期，續約請到官網「會員方案」申請。'
+  from due;
+  get diagnostics n = row_count;
+  return n;
+end $$;
+revoke execute on function public.remind_expiring() from public, anon, authenticated;
+
+-- 新通知 → 交給 Edge Function line-push 推播到會員的 LINE（沒綁 LINE 的不會推）
+create extension if not exists pg_net;
+create or replace function public.push_line() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if exists (select 1 from profiles where id = new.user_id and line_user_id is not null) then
+    begin
+      perform net.http_post(
+        url := 'https://tgaowzsonfauoswyhcrc.supabase.co/functions/v1/line-push',
+        body := jsonb_build_object('id', new.id),
+        headers := jsonb_build_object('Content-Type', 'application/json',
+          'Authorization', 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRnYW93enNvbmZhdW9zd3loY3JjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyMDkwMTUsImV4cCI6MjExMTc4NTAxNX0.ChpdCiu0WFw3AIu92pe9pb-efxsjzfgHnjB_iRlwFWI'));
+    exception when others then null;  -- 推播失敗不影響預約本身
+    end;
+  end if;
+  return new;
+end $$;
+drop trigger if exists on_notification_push on public.notifications;
+create trigger on_notification_push after insert on public.notifications
+  for each row execute function public.push_line();
+
+-- 每天早上 9 點（台灣時間＝UTC 01:00）檢查快到期的會員
+create extension if not exists pg_cron;
+select cron.unschedule(jobid) from cron.job where jobname = 'wenyu-remind-expiring';
+select cron.schedule('wenyu-remind-expiring', '0 1 * * *', 'select public.remind_expiring()');
+
+-- 後台會員列表加上 LINE 綁定狀態
+drop function if exists public.admin_customers();
+create or replace function public.admin_customers()
+returns table (id uuid, email text, name text, phone text, tier text, tier_exp date, tier_request text, pay_last5 text,
+               is_admin boolean, note text, created_at timestamptz, last_sign_in_at timestamptz,
+               bookings_total bigint, bookings_upcoming bigint, spent bigint, last_booking date, membership jsonb,
+               line_linked boolean, line_name text)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not is_admin() then raise exception 'NOT_ADMIN'; end if;
+  return query
+  select p.id, p.email, p.name, p.phone, p.tier, p.tier_exp, p.tier_request, p.pay_last5, p.is_admin, p.note, p.created_at,
+         u.last_sign_in_at,
+         count(b.id) filter (where b.status <> 'cancelled'),
+         count(b.id) filter (where b.status = 'booked' and b.date >= tw_today()),
+         coalesce(sum(b.price) filter (where b.status in ('booked', 'done')), 0),
+         max(b.date) filter (where b.status <> 'cancelled'),
+         (select to_jsonb(m) from memberships m where m.user_id = p.id and m.status in ('pending', 'active') order by m.created_at desc limit 1),
+         p.line_user_id is not null, p.line_name
+  from profiles p
+  left join auth.users u on u.id = p.id
+  left join bookings b on b.user_id = p.id
+  group by p.id, u.last_sign_in_at
+  order by u.last_sign_in_at desc nulls last;
+end $$;
+revoke execute on function public.admin_customers() from public, anon;
+grant execute on function public.admin_customers() to authenticated;
