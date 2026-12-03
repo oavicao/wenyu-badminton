@@ -116,7 +116,7 @@ html{scroll-padding-top:72px;scroll-behavior:smooth}
 .hgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
 .hgrid .cell{min-height:52px;display:grid;place-content:center;gap:0;line-height:1.25;font-size:12px;padding:4px 2px}
 .hgrid .cell b{font-size:15px;color:var(--ink)}
-.hgrid .cell.busy{color:var(--mute)}.hgrid .cell.busy b{color:var(--mute);text-decoration:line-through}
+.hgrid .cell.busy{color:var(--danger);font-weight:700;cursor:not-allowed}.hgrid .cell.busy b{color:var(--mute);text-decoration:line-through}
 .hgrid .cell.mine b,.hgrid .cell.sel b{color:inherit}
 @media(min-width:861px){#board{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:24px;align-items:start}.hours{margin-top:0}.court{min-height:120px}}
 @media(max-width:600px){.hgrid{grid-template-columns:repeat(3,minmax(0,1fr))}.hseg{grid-template-columns:minmax(0,1fr)}.hseg>span{padding-top:0}}
@@ -342,7 +342,7 @@ label.f input{font-size:16px;min-height:48px;border:1px solid var(--line);border
         <p class="picked" id="pickedDay"></p>
       </div>
     </div>
-    <div class="legend"><span><i></i>可預約</span><span><i style="background:var(--lime);border-color:var(--lime)"></i>已選擇</span><span><i style="background:var(--court);border-color:var(--court)"></i>我的預約</span><span><i style="background:repeating-linear-gradient(135deg,var(--busy) 0 4px,transparent 4px 7px)"></i>已被預約</span></div>
+    <div class="legend"><span><i></i>可預約</span><span><i style="background:var(--lime);border-color:var(--lime)"></i>已選擇</span><span><i style="background:var(--court);border-color:var(--court)"></i>我的預約</span><span><i style="background:repeating-linear-gradient(135deg,var(--busy) 0 4px,transparent 4px 7px)"></i>已有人預訂</span></div>
     <div class="segs" id="segs" hidden></div>
     <div id="board"></div>
     <div class="bar" id="bar" hidden>
@@ -597,7 +597,7 @@ let busy = {};          // 日期 → { taken:Set, mine:Set }
 const tier = () => (user && user.tier && user.tier !== 'none' && user.exp && user.exp >= ymd(new Date()) ? user.tier : 'none');
 
 const ERR = {
-  SLOT_TAKEN: '有時段剛被別人訂走了，請重新選擇', OUT_OF_RANGE: '這一天超出你可以預約的範圍', PAST_SLOT: '有時段已經過了',
+  SLOT_TAKEN: '該時間段已有人預訂，請重新選擇', OUT_OF_RANGE: '這一天超出你可以預約的範圍', PAST_SLOT: '有時段已經過了',
   NOT_LOGGED_IN: '請先登入', HAS_PENDING: '你已經有一筆會員申請在審核中，館方確認後才能再申請', BAD_TIER: '請選擇方案', TOO_LATE: '開打前 24 小時內無法線上取消，請聯絡櫃檯', BAD_SLOTS: '一次最多預約 24 小時',
   'Invalid login credentials': 'Email 或密碼不正確', 'Email not confirmed': '請先到信箱點確認信，再回來登入',
   'User already registered': '這個 Email 已經註冊過，請直接登入',
@@ -770,7 +770,7 @@ function renderBoard() {
   let html = '<div class="floor" role="group" aria-label="場地平面圖，點一面場查看時段">' + LAYOUT.map((c) => {
     const free = freeOf(c), picked = selOf(c);
     const nowTxt = day === 0 ? (others(ds, c, nowH) || mine(ds, c, nowH) ? '現在使用中' : '現在空場') : '';
-    return '<button type="button" class="court' + (c === court ? ' on' : '') + (free ? '' : ' full') + '" data-court="' + c + '" aria-pressed="' + (c === court) + '"><b>' + c + '</b><span>' + (free ? '剩 ' + free + ' 小時可訂' : '已滿') + (nowTxt ? '・' + nowTxt : '') + '</span>' + (picked ? '<i>已選 ' + picked + '</i>' : '') + '</button>';
+    return '<button type="button" class="court' + (c === court ? ' on' : '') + (free ? '' : ' full') + '" data-court="' + c + '" aria-pressed="' + (c === court) + '"><b>' + c + '</b><span>' + (free ? '剩 ' + free + ' 小時可訂' : '已全部預訂') + (nowTxt ? '・' + nowTxt : '') + '</span>' + (picked ? '<i>已選 ' + picked + '</i>' : '') + '</button>';
   }).join('') + '</div>';
   const d = dayAt(day);
   html += '<div class="hours"><h3>場 ' + court + '・' + (d.getMonth() + 1) + '/' + d.getDate() + '（' + (day === 0 ? '今天' : '週' + WK[d.getDay()]) + '）</h3>';
@@ -782,10 +782,10 @@ function renderBoard() {
       const k = court + '|' + h, p = basePrice(ds, h);
       let cls = 'cell', dis = false, sub = money(p), lab = '場' + court + ' ' + pad(h) + ':00 ';
       if (mine(ds, court, h)) { cls += ' mine'; dis = true; sub = '我的預約'; lab += '我的預約'; }
-      else if (others(ds, court, h)) { cls += ' busy'; dis = true; sub = '已被預約'; lab += '已被預約'; }
+      else if (others(ds, court, h)) { cls += ' busy'; dis = true; sub = '已有人預訂'; lab += '已有人預訂'; }
       else if (sel.has(k)) { cls += ' sel'; sub = '已選擇'; lab += '已選擇'; }
       else lab += '可預約，' + p + ' 元';
-      return '<button type="button" class="' + cls + '" data-k="' + k + '"' + (dis ? ' disabled' : '') + ' aria-label="' + lab + '"><b>' + pad(h) + ':00</b>' + sub + '</button>';
+      return '<button type="button" class="' + cls + '" data-k="' + k + '"' + (dis ? ' aria-disabled="true"' : '') + ' aria-label="' + lab + '"><b>' + pad(h) + ':00</b>' + sub + '</button>';
     }).join('') + '</div></div>';
   });
   $('board').innerHTML = html + '</div>';
@@ -1007,6 +1007,8 @@ $('board').addEventListener('click', (e) => {
   const ct = e.target.closest('[data-court]'); if (ct) { court = +ct.dataset.court; renderBoard(); const hp = document.querySelector('.hours'); if (hp && window.innerWidth < 860) hp.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
   if (e.target.closest('[data-retry]')) { delete busy[curDs()]; return renderBoard(); }
   const b = e.target.closest('.cell'); if (!b || b.disabled) return;
+  if (b.classList.contains('busy')) return toast(b.querySelector('b').textContent + ' 這個時間段已有人預訂，請選其他時段或場地');
+  if (b.classList.contains('mine')) return toast('這個時段是你的預約');
   const k = b.dataset.k; sel.has(k) ? sel.delete(k) : sel.add(k); renderBoard();
 });
 $('segs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; seg = +b.dataset.s; renderBoard(); });
@@ -1076,7 +1078,7 @@ function requote() {
       const r = await api.quote(v.k, v.c, v.ds, v.h, v.hrs);
       if (key !== JSON.stringify(mVals())) return;
       mQ = r; $('payAmt').textContent = money(r.total);
-      if (r.conflicts.length) { $('mConf').textContent = '有 ' + r.conflicts.length + ' 週已經被訂走：' + r.conflicts.slice(0, 6).map(md).join('、') + (r.conflicts.length > 6 ? '…' : '') + '。請換場地、時段或開始日期。'; $('mConf').className = 'conf bad'; }
+      if (r.conflicts.length) { $('mConf').textContent = '該時間段已有人預訂：' + r.conflicts.slice(0, 6).map(md).join('、') + (r.conflicts.length > 6 ? ' 等 ' + r.conflicts.length + ' 週' : '') + '。請換場地、時段或開始日期。'; $('mConf').className = 'conf bad'; }
       else { $('mConf').textContent = '✓ 全部 ' + r.weeks + ' 週都有空，送出後就幫你保留'; $('mConf').className = 'conf ok'; $('payGo').disabled = false; }
     } catch (e) { $('mConf').textContent = errMsg(e); $('mConf').className = 'conf bad'; }
   }, 250);
