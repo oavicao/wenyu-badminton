@@ -67,15 +67,25 @@ html{scroll-padding-top:72px;scroll-behavior:smooth}
 @keyframes fly{0%,100%{transform:translate(0,0) rotate(-18deg)}50%{transform:translate(-24px,-14px) rotate(-10deg)}}
 .head{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap;margin-bottom:18px}
 .head p{margin:6px 0 0;color:var(--mute)}
-.dpick{display:flex;align-items:center;gap:10px;margin:0 0 8px;font-weight:700;font-size:15px}.dpick input{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;font:inherit;color-scheme:light dark}
-.dates{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 12px}
-.dates button{flex:none;scroll-snap-align:start;width:64px;min-height:68px;border-radius:12px;border:1px solid var(--line);background:var(--bg);display:grid;place-content:center;gap:0;line-height:1.25;position:relative}
-.dates button small{color:var(--mute);font-size:13px}
-.dates button b{font-size:18px}
+.dcal{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:20px;align-items:start;margin-bottom:14px}
+@media(max-width:760px){.dcal{grid-template-columns:minmax(0,1fr);gap:12px}}
+.cal{border:1px solid var(--line);border-radius:18px;padding:12px;background:var(--bg)}
+.calhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}.calhead b{font-size:18px}
+.calnav{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font-size:24px;line-height:1;cursor:pointer}
+.calnav:disabled{opacity:.3;cursor:default}
+.calwk,.dates{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.calwk span{font-size:13px;color:var(--mute);padding:4px 0}.calwk span:first-child,.calwk span:last-child{color:#a9844e}
+.dates button{height:44px;border-radius:10px;border:1px solid transparent;background:transparent;color:var(--ink);font:inherit;font-weight:700;font-size:16px;cursor:pointer;position:relative;font-variant-numeric:tabular-nums}
+.dates button:hover:not(:disabled){border-color:var(--lime)}
+.dates button.we{color:#a9844e}
+.dates button.today::after{content:"";position:absolute;left:50%;bottom:5px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--lime)}
 .dates button[aria-pressed=true]{background:var(--court);color:#fff;border-color:var(--court)}
-.dates button[aria-pressed=true] small{color:#dfe6ff}
-.dates button.lock{opacity:.5}
-.dates button.lock::after{content:"";position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:2px;background:var(--mute)}
+.dates button:disabled{color:var(--line);cursor:default}
+.dates .gap{height:44px}
+.quick{display:flex;flex-wrap:wrap;gap:8px}
+.quick button{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
+.quick button[aria-pressed=true]{background:var(--lime);color:var(--limeink);border-color:var(--lime)}
+.picked{margin:12px 0 0;font-size:22px;font-weight:900}.picked small{display:block;font-size:14px;color:var(--mute);font-weight:400}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--mute);margin:4px 0 12px}
 .legend i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px;border:1px solid var(--line)}
 .gwrap{overflow-x:auto;border-radius:16px}.grid{display:grid;grid-template-columns:52px repeat(8,minmax(40px,1fr));gap:4px;background:var(--soft);padding:8px;border-radius:16px;min-width:390px}
@@ -321,8 +331,17 @@ label.f input{font-size:16px;min-height:48px;border:1px solid var(--line);border
       <div><h2>場地預約</h2><p id="ruleTxt">每格 1 小時，可連選多格。平日 08:00–18:00 NT$370、18:00–22:00 NT$450、22:00–08:00 NT$300；週六日 08:00–22:00 NT$450、22:00–08:00 NT$350（每面場每小時）。</p></div>
     </div>
     <p class="note" id="modeNote" hidden style="margin:-6px 0 12px"></p>
-    <div class="dpick"><label for="pickDate">跳到日期</label><input type="date" id="pickDate"></div>
-    <div class="dates" id="dates" aria-label="選擇日期"></div>
+    <div class="dcal">
+      <div class="cal">
+        <div class="calhead"><button type="button" class="calnav" id="calPrev" aria-label="上個月">‹</button><b id="calTitle"></b><button type="button" class="calnav" id="calNext" aria-label="下個月">›</button></div>
+        <div class="calwk" aria-hidden="true"><span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span></div>
+        <div class="dates" id="dates" role="grid" aria-label="選擇日期"></div>
+      </div>
+      <div class="dside">
+        <div class="quick" id="quick" aria-label="快速選日期"></div>
+        <p class="picked" id="pickedDay"></p>
+      </div>
+    </div>
     <div class="legend"><span><i></i>可預約</span><span><i style="background:var(--lime);border-color:var(--lime)"></i>已選擇</span><span><i style="background:var(--court);border-color:var(--court)"></i>我的預約</span><span><i style="background:repeating-linear-gradient(135deg,var(--busy) 0 4px,transparent 4px 7px)"></i>已被預約</span></div>
     <div class="segs" id="segs" hidden></div>
     <div id="board"></div>
@@ -709,12 +728,24 @@ function renderSegs() {
   $('segs').innerHTML = SEGS.map((x, i) => { let n = 0; for (let h = x.a; h < x.b; h++) COURTS.forEach((c) => { if (!past(ds, h) && !others(ds, c, h) && !mine(ds, c, h)) n++; }); return '<button type="button" data-s="' + i + '" aria-pressed="' + (i === seg) + '">' + x.n + '<small>' + pad(x.a) + '–' + pad(x.b) + '・空 ' + n + '</small></button>'; }).join('');
 }
 
+let calM = null; // 月曆正在看的月份（該月 1 號）
 function renderDates() {
-  const adv = TIERS[tier()].adv, pk = $('pickDate'); pk.min = ymd(dayAt(0)); pk.max = ymd(dayAt(DAYS - 1)); pk.value = ymd(dayAt(day));
-  $('dates').innerHTML = Array.from({ length: DAYS }, (_, i) => {
-    const d = dayAt(i), lock = i >= adv;
-    return '<button type="button" data-i="' + i + '" aria-pressed="' + (i === day) + '"' + (lock ? ' class="lock" aria-label="' + (d.getMonth() + 1) + '/' + d.getDate() + '，會員才能預約"' : '') + '><small>' + (i === 0 ? '今天' : '週' + WK[d.getDay()]) + '</small><b>' + (d.getMonth() + 1) + '/' + d.getDate() + '</b></button>';
-  }).join('');
+  const sel0 = dayAt(day), first = dayAt(0), last = dayAt(DAYS - 1);
+  if (!calM) calM = new Date(sel0.getFullYear(), sel0.getMonth(), 1);
+  const y = calM.getFullYear(), m = calM.getMonth(), n = new Date(y, m + 1, 0).getDate(), lead = new Date(y, m, 1).getDay();
+  $('calTitle').textContent = y + ' 年 ' + (m + 1) + ' 月';
+  $('calPrev').disabled = y === first.getFullYear() && m === first.getMonth();
+  $('calNext').disabled = y === last.getFullYear() && m === last.getMonth();
+  let h = ''; for (let i = 0; i < lead; i++) h += '<span class="gap"></span>';
+  for (let dd = 1; dd <= n; dd++) {
+    const d = new Date(y, m, dd), i = Math.round((d - first) / 864e5), ok = i >= 0 && i < DAYS, w = d.getDay();
+    h += '<button type="button"' + (ok ? ' data-i="' + i + '"' : ' disabled') + ' class="' + (w === 0 || w === 6 ? 'we' : '') + (i === 0 ? ' today' : '') + '" aria-pressed="' + (ok && i === day) + '" aria-label="' + (m + 1) + '/' + dd + '（週' + WK[w] + '）' + (i === 0 ? '今天' : '') + '">' + dd + '</button>';
+  }
+  $('dates').innerHTML = h;
+  const sat = (6 - first.getDay() + 7) % 7 || 7, sun = (7 - first.getDay()) % 7 || 7;
+  const Q = [['今天', 0], ['明天', 1], ['後天', 2], ['這週六', first.getDay() === 6 ? 0 : sat], ['這週日', first.getDay() === 0 ? 0 : sun], ['下週同一天', 7]];
+  $('quick').innerHTML = Q.map((q) => '<button type="button" data-q="' + q[1] + '" aria-pressed="' + (q[1] === day) + '">' + q[0] + '</button>').join('');
+  $('pickedDay').innerHTML = (sel0.getMonth() + 1) + '/' + sel0.getDate() + '（週' + WK[sel0.getDay()] + '）' + '<small>' + (day === 0 ? '今天' : day === 1 ? '明天' : day + ' 天後') + (isWeekend(ymd(sel0)) ? '・假日價' : '・平日價') + '</small>';
 }
 
 function renderBoard() {
@@ -893,7 +924,7 @@ function savePending() { try { sessionStorage.setItem(PKEY, JSON.stringify({ day
 function restorePending() {
   let p = null; try { p = JSON.parse(sessionStorage.getItem(PKEY) || 'null'); sessionStorage.removeItem(PKEY); } catch (e) { p = null; }
   if (!p || !p.sel || !p.sel.length) return;
-  day = p.day; seg = p.seg; sel = new Set(p.sel); renderDates(); renderBoard();
+  day = p.day; calM = null; seg = p.seg; sel = new Set(p.sel); renderDates(); renderBoard();
   document.getElementById('book').scrollIntoView();
   toast('已還原你剛才選的時段，確認後按「確認預約」');
 }
@@ -961,21 +992,17 @@ $('cardActs').addEventListener('click', async (e) => {
   else if (a === 'plans') document.getElementById('member').scrollIntoView({ behavior: 'smooth' });
   else if (a === 'mine') document.getElementById('mine').scrollIntoView({ behavior: 'smooth' });
   else if (a === 'notes') { $('noticeList').innerHTML = notices.map(noticeLi).join(''); openDlg('dNotice'); }
-  else if (a === 'logout') { await api.signOut(); user = null; notices = []; myMs = null; sel.clear(); day = 0; await refresh(false); toast('已登出'); }
+  else if (a === 'logout') { await api.signOut(); user = null; notices = []; myMs = null; sel.clear(); day = 0; calM = null; await refresh(false); toast('已登出'); }
 });
-$('logout').addEventListener('click', async () => { await api.signOut(); user = null; $('profile').close(); sel.clear(); day = 0; await refresh(false); toast('已登出'); });
+$('logout').addEventListener('click', async () => { await api.signOut(); user = null; $('profile').close(); sel.clear(); day = 0; calM = null; await refresh(false); toast('已登出'); });
 
 // ---------- 日期與格子 ----------
-$('dates').addEventListener('click', (e) => {
-  const b = e.target.closest('button'); if (!b) return;
-  day = +b.dataset.i; sel.clear(); seg = autoSeg(); renderDates(); renderBoard();
-});
-$('pickDate').addEventListener('change', (e) => {
-  const v = e.target.value; if (!v) return;
-  const i = Math.round((new Date(v + 'T00:00') - dayAt(0)) / 864e5); if (i < 0 || i >= DAYS) return;
-  day = i; sel.clear(); seg = autoSeg(); renderDates(); renderBoard();
-  const btn = document.querySelector('#dates button[data-i="' + i + '"]'); if (btn) btn.scrollIntoView({ block: 'nearest', inline: 'center' });
-});
+const goDay = (i) => { day = i; const d = dayAt(i); calM = new Date(d.getFullYear(), d.getMonth(), 1); sel.clear(); seg = autoSeg(); renderDates(); renderBoard(); };
+$('dates').addEventListener('click', (e) => { const b = e.target.closest('button[data-i]'); if (b) goDay(+b.dataset.i); });
+$('quick').addEventListener('click', (e) => { const b = e.target.closest('button[data-q]'); if (b) goDay(+b.dataset.q); });
+$('calPrev').addEventListener('click', () => { calM = new Date(calM.getFullYear(), calM.getMonth() - 1, 1); renderDates(); });
+$('calNext').addEventListener('click', () => { calM = new Date(calM.getFullYear(), calM.getMonth() + 1, 1); renderDates(); });
+
 $('board').addEventListener('click', (e) => {
   const ct = e.target.closest('[data-court]'); if (ct) { court = +ct.dataset.court; renderBoard(); const hp = document.querySelector('.hours'); if (hp && window.innerWidth < 860) hp.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
   if (e.target.closest('[data-retry]')) { delete busy[curDs()]; return renderBoard(); }
