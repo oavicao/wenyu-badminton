@@ -12,9 +12,9 @@ create table if not exists public.profiles (
   email        text,
   name         text not null default '',
   phone        text not null default '',
-  tier         text not null default 'none' check (tier in ('none', 'm', 'q', 'y')),
+  tier         text not null default 'none' check (tier in ('none', 'm', 'q', 'h', 'y')),
   tier_exp     date,                                   -- 會員到期日
-  tier_request text check (tier_request in ('m', 'q', 'y')),  -- 客人申請中的方案，後台開通後清空
+  tier_request text check (tier_request in ('m', 'q', 'h', 'y')),  -- 客人申請中的方案，後台開通後清空
   is_admin     boolean not null default false,         -- 可進後台的館方人員
   note         text not null default '',               -- 館方備註
   created_at   timestamptz not null default now()
@@ -32,10 +32,39 @@ create table if not exists public.bookings (
   hour         smallint not null check (hour between 0 and 23),
   price        integer not null check (price >= 0),
   status       text not null default 'booked' check (status in ('booked', 'done', 'noshow', 'cancelled')),
-  source       text not null default 'online' check (source in ('online', 'counter')),
+  source       text not null default 'online' check (source in ('online', 'counter', 'member')),
   created_at   timestamptz not null default now(),
   cancelled_at timestamptz
 );
+
+-- 舊版資料庫升級：加入半年方案、會員固定場
+alter table public.profiles drop constraint if exists profiles_tier_check;
+alter table public.profiles add constraint profiles_tier_check check (tier in ('none', 'm', 'q', 'h', 'y'));
+alter table public.profiles drop constraint if exists profiles_tier_request_check;
+alter table public.profiles add constraint profiles_tier_request_check check (tier_request in ('m', 'q', 'h', 'y'));
+alter table public.bookings drop constraint if exists bookings_source_check;
+alter table public.bookings add constraint bookings_source_check check (source in ('online', 'counter', 'member'));
+
+-- 會員方案＝每週固定包場（例如每週三 19:00–21:00 場地 3，整個會員期間自動保留）
+create table if not exists public.memberships (
+  id          bigint generated always as identity primary key,
+  user_id     uuid not null references public.profiles (id) on delete cascade,
+  plan        text not null check (plan in ('m', 'q', 'h', 'y')),
+  court       smallint not null check (court between 1 and 8),
+  start_date  date not null,                 -- 第一次上場日（決定星期幾）
+  start_hour  smallint not null check (start_hour between 0 and 23),
+  hours       smallint not null check (hours between 1 and 12),   -- 一次最多 12 小時
+  weeks       smallint not null,             -- 4 週 × 月數
+  end_date    date not null,                 -- 會員到期日
+  total       integer not null,
+  pay_last5   text,
+  status      text not null default 'pending' check (status in ('pending', 'active', 'rejected', 'cancelled')),
+  created_at  timestamptz not null default now(),
+  decided_at  timestamptz,
+  check (start_hour + hours <= 24)
+);
+create index if not exists memberships_user_idx on public.memberships (user_id, created_at desc);
+alter table public.bookings add column if not exists membership_id bigint references public.memberships (id) on delete set null;
 
 -- 同一面場、同一個小時只能有一筆有效預約（取消的不算）→ 防止重複預約
 create unique index if not exists bookings_one_per_slot
@@ -63,12 +92,18 @@ language sql stable as $$
   select case when p.tier <> 'none' and p.tier_exp >= tw_today() then p.tier else 'none' end
 $$;
 
--- 各等級可提前預約天數與折扣（要改方案就改這裡，前台 index.html 的 TIERS 也要一起改）
+-- 各方案：可提前預約天數、月數、固定場每小時折抵（要改方案就改這裡，前台 index.html 的 TIERS 也要一起改）
 create or replace function public.tier_adv(t text) returns int
-language sql immutable as $$ select case t when 'm' then 7 when 'q' then 14 when 'y' then 21 else 3 end $$;
+language sql immutable as $$ select case t when 'm' then 7 when 'q' then 14 when 'h' then 21 when 'y' then 28 else 3 end $$;
+
+create or replace function public.tier_months(t text) returns int
+language sql immutable as $$ select case t when 'm' then 1 when 'q' then 3 when 'h' then 6 when 'y' then 12 end $$;
+
+create or replace function public.tier_disc(t text) returns int
+language sql immutable as $$ select case t when 'm' then 10 when 'q' then 20 when 'h' then 30 when 'y' then 40 else 0 end $$;
 
 create or replace function public.tier_off(t text) returns numeric
-language sql immutable as $$ select case t when 'm' then 0.9 when 'q' then 0.85 when 'y' then 0.8 else 1 end $$;
+language sql immutable as $$ select 1::numeric $$;  -- 已改成固定場折抵制，臨時預約一律原價
 
 -- 原價（每面場每小時）：平日 08–18 點 370、18–22 點 450、22–08 點 300；週六日 08–22 點 450、22–08 點 350
 create or replace function public.slot_price(d date, h int) returns int
@@ -153,7 +188,7 @@ begin
     c := (s ->> 'court')::int; h := (s ->> 'hour')::int;
     if (d + make_time(h, 0, 0)) <= tw_now() then raise exception 'PAST_SLOT'; end if;
     insert into bookings (user_id, date, court, hour, price)
-    values (me.id, d, c, h, round(slot_price(d, h) * tier_off(t)));
+    values (me.id, d, c, h, slot_price(d, h));
     n := n + 1;
   end loop;
   return n;
@@ -176,16 +211,90 @@ begin
   return n;
 end $$;
 
--- 客人申請會員方案（轉帳後填末五碼，館方在後台對帳開通）
+-- 舊的「只申請等級」已改成固定包場申請
 drop function if exists public.request_tier(text);
-create or replace function public.request_tier(t text, last5 text default null)
-returns void language plpgsql security definer set search_path = public as $$
+drop function if exists public.request_tier(text, text);
+
+-- 試算固定包場：每週同一天同時段，共 4 週 × 月數；回傳金額與已被訂走的日期
+create or replace function public.membership_quote(p_plan text, p_court int, p_start date, p_hour int, p_hours int)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare w int; per int := 0; i int; d date; conflicts jsonb := '[]'::jsonb;
 begin
-  if t not in ('m', 'q', 'y') then raise exception 'BAD_TIER'; end if;
-  update profiles set tier_request = t,
-         pay_last5 = nullif(right(regexp_replace(coalesce(last5, ''), '[^0-9]', '', 'g'), 5), '')
-   where id = auth.uid();
+  if p_plan not in ('m', 'q', 'h', 'y') then raise exception 'BAD_TIER'; end if;
+  if p_court not between 1 and 8 or p_hour not between 0 and 23 or p_hours not between 1 and 12 or p_hour + p_hours > 24 then
+    raise exception 'BAD_SLOTS'; end if;
+  w := 4 * tier_months(p_plan);
+  for i in 0 .. p_hours - 1 loop per := per + slot_price(p_start, p_hour + i) - tier_disc(p_plan); end loop;
+  for i in 0 .. w - 1 loop
+    d := p_start + 7 * i;
+    if exists (select 1 from bookings where date = d and court = p_court and status <> 'cancelled'
+               and hour between p_hour and p_hour + p_hours - 1) then
+      conflicts := conflicts || to_jsonb(d);
+    end if;
+  end loop;
+  return jsonb_build_object('weeks', w, 'per_week', per, 'total', per * w,
+    'end_date', (p_start + make_interval(months => tier_months(p_plan)))::date - 1,
+    'last_date', p_start + 7 * (w - 1), 'conflicts', conflicts);
 end $$;
+
+-- 申請固定包場：先把每週的時段保留起來，等館方對帳開通
+create or replace function public.apply_membership(p_plan text, p_court int, p_start date, p_hour int, p_hours int, p_last5 text default null)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare q jsonb; mid bigint; i int; j int; d date;
+begin
+  if auth.uid() is null or not exists (select 1 from profiles where id = auth.uid()) then raise exception 'NOT_LOGGED_IN'; end if;
+  if p_start <= tw_today() or p_start > tw_today() + 28 then raise exception 'OUT_OF_RANGE'; end if;
+  if exists (select 1 from memberships where user_id = auth.uid() and status = 'pending') then raise exception 'HAS_PENDING'; end if;
+  q := membership_quote(p_plan, p_court, p_start, p_hour, p_hours);
+  if jsonb_array_length(q -> 'conflicts') > 0 then raise exception 'SLOT_TAKEN:%', q ->> 'conflicts'; end if;
+  insert into memberships (user_id, plan, court, start_date, start_hour, hours, weeks, end_date, total, pay_last5)
+  values (auth.uid(), p_plan, p_court, p_start, p_hour, p_hours, (q ->> 'weeks')::int, (q ->> 'end_date')::date, (q ->> 'total')::int,
+          nullif(right(regexp_replace(coalesce(p_last5, ''), '[^0-9]', '', 'g'), 5), ''))
+  returning id into mid;
+  for i in 0 .. (q ->> 'weeks')::int - 1 loop
+    d := p_start + 7 * i;
+    for j in 0 .. p_hours - 1 loop
+      insert into bookings (user_id, date, court, hour, price, source, membership_id)
+      values (auth.uid(), d, p_court, p_hour + j, slot_price(d, p_hour + j) - tier_disc(p_plan), 'member', mid);
+    end loop;
+  end loop;
+  update profiles set tier_request = p_plan, pay_last5 = (select pay_last5 from memberships where id = mid) where id = auth.uid();
+  return jsonb_build_object('id', mid, 'total', (q ->> 'total')::int, 'weeks', (q ->> 'weeks')::int);
+exception when unique_violation then
+  raise exception 'SLOT_TAKEN';
+end $$;
+
+-- 館方開通：對到帳後，會員等級與到期日一起生效
+create or replace function public.approve_membership(p_id bigint)
+returns void language plpgsql security definer set search_path = public as $$
+declare m memberships;
+begin
+  if not is_admin() then raise exception 'NOT_ADMIN'; end if;
+  select * into m from memberships where id = p_id and status = 'pending' for update;
+  if m.id is null then raise exception 'NOT_PENDING'; end if;
+  update memberships set status = 'active', decided_at = now() where id = p_id;
+  update profiles set tier = m.plan, tier_exp = greatest(coalesce(tier_exp, m.end_date), m.end_date),
+         tier_request = null, pay_last5 = null where id = m.user_id;
+end $$;
+
+-- 館方不通過：釋出保留的場地（不逐筆通知，只發一則「申請未通過」）
+create or replace function public.reject_membership(p_id bigint)
+returns void language plpgsql security definer set search_path = public as $$
+declare m memberships;
+begin
+  if not is_admin() then raise exception 'NOT_ADMIN'; end if;
+  select * into m from memberships where id = p_id and status = 'pending' for update;
+  if m.id is null then raise exception 'NOT_PENDING'; end if;
+  perform set_config('wenyu.silent', '1', true);
+  update bookings set status = 'cancelled', cancelled_at = now() where membership_id = p_id and status = 'booked';
+  update memberships set status = 'rejected', decided_at = now() where id = p_id;
+  update profiles set tier_request = null, pay_last5 = null where id = m.user_id;
+end $$;
+
+alter table public.memberships enable row level security;
+drop policy if exists "自己的會員方案" on public.memberships;
+create policy "自己的會員方案" on public.memberships for select using (user_id = auth.uid() or is_admin());
+grant select on public.memberships to authenticated;
 
 -- 客人修改自己的姓名與電話
 create or replace function public.update_my_profile(p_name text, p_phone text)
@@ -201,7 +310,7 @@ drop function if exists public.admin_customers();
 create or replace function public.admin_customers()
 returns table (id uuid, email text, name text, phone text, tier text, tier_exp date, tier_request text, pay_last5 text,
                is_admin boolean, note text, created_at timestamptz, last_sign_in_at timestamptz,
-               bookings_total bigint, bookings_upcoming bigint, spent bigint, last_booking date)
+               bookings_total bigint, bookings_upcoming bigint, spent bigint, last_booking date, membership jsonb)
 language plpgsql stable security definer set search_path = public as $$
 begin
   if not is_admin() then raise exception 'NOT_ADMIN'; end if;
@@ -211,7 +320,8 @@ begin
          count(b.id) filter (where b.status <> 'cancelled'),
          count(b.id) filter (where b.status = 'booked' and b.date >= tw_today()),
          coalesce(sum(b.price) filter (where b.status in ('booked', 'done')), 0),
-         max(b.date) filter (where b.status <> 'cancelled')
+         max(b.date) filter (where b.status <> 'cancelled'),
+         (select to_jsonb(m) from memberships m where m.user_id = p.id and m.status in ('pending', 'active') order by m.created_at desc limit 1)
   from profiles p
   left join auth.users u on u.id = p.id
   left join bookings b on b.user_id = p.id
@@ -221,9 +331,13 @@ end $$;
 
 -- 權限：這些函式只給登入者（busy_slots 也開放給未登入訪客）
 revoke execute on function public.book_slots(date, jsonb), public.cancel_my_bookings(bigint[]),
-  public.request_tier(text, text), public.update_my_profile(text, text), public.admin_customers() from public, anon;
+  public.membership_quote(text, int, date, int, int), public.apply_membership(text, int, date, int, int, text),
+  public.approve_membership(bigint), public.reject_membership(bigint),
+  public.update_my_profile(text, text), public.admin_customers() from public, anon;
 grant execute on function public.book_slots(date, jsonb), public.cancel_my_bookings(bigint[]),
-  public.request_tier(text, text), public.update_my_profile(text, text), public.admin_customers() to authenticated;
+  public.membership_quote(text, int, date, int, int), public.apply_membership(text, int, date, int, int, text),
+  public.approve_membership(bigint), public.reject_membership(bigint),
+  public.update_my_profile(text, text), public.admin_customers() to authenticated;
 grant execute on function public.busy_slots(date) to anon, authenticated;
 
 -- ---------- 7. 會員通知（館方取消預約、代訂、開通會員時自動通知）----------
@@ -253,7 +367,7 @@ $$;
 create or replace function public.notify_booking() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
-  if new.user_id is null or new.user_id is not distinct from auth.uid() then return new; end if;
+  if new.user_id is null or new.user_id is not distinct from auth.uid() or current_setting('wenyu.silent', true) = '1' then return new; end if;
   if tg_op = 'UPDATE' and new.status = 'cancelled' and old.status <> 'cancelled' then
     insert into notifications (user_id, kind, title, body)
     values (new.user_id, 'cancel', '館方已取消你的預約', slot_label(new.date, new.hour, new.court) || '。如有疑問請聯絡櫃檯。');
@@ -274,7 +388,7 @@ declare n text;
 begin
   if new.id is not distinct from auth.uid() then return new; end if;
   if (new.tier, new.tier_exp) is distinct from (old.tier, old.tier_exp) and new.tier <> 'none' and new.tier_exp >= tw_today() then
-    n := case new.tier when 'm' then '月繳（銀級）' when 'q' then '季繳（金級）' else '年繳（黑金級）' end;
+    n := case new.tier when 'm' then '月繳（銀級）' when 'q' then '季繳（金級）' when 'h' then '半年（白金級）' else '一年（黑金級）' end;
     insert into notifications (user_id, kind, title, body)
     values (new.id, 'tier', '會員已開通：' || n, '有效至 ' || to_char(new.tier_exp, 'YYYY/MM/DD') || '，打開會員卡就能看到新等級。');
   elsif old.tier_request is not null and new.tier_request is null and new.tier = old.tier and new.tier_exp is not distinct from old.tier_exp then
