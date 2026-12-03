@@ -553,6 +553,7 @@ label.f input{font-size:16px;min-height:48px;border:1px solid var(--line);border
 <div class="toast" id="toast" role="status"></div>
 
 <script src="config.js"></script>
+<script src="update.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 {
@@ -1226,6 +1227,8 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') { try { navi
 
 refresh(true);
 lineStart();
+window.__wenyuBusy = () => sel.size > 0; // 正在選時段時，不自動更新打斷客人
+window.__wenyuBeforeReload = () => { if (sel.size) savePending(); }; // 按「更新」後還原剛選的時段
 setInterval(() => { delete busy[ymd(new Date())]; freeToday(); if (day === 0 && !sel.size) renderBoard(); if (user) loadNotices(true); }, 60000);
 }
 </script>
