@@ -269,7 +269,7 @@ label.f input{font-size:16px;min-height:48px;border:1px solid var(--line);border
 .row{display:flex;gap:10px}
 .row>*{flex:1}
 .modes{display:flex;gap:6px;background:var(--soft);border-radius:12px;padding:4px}.modes button{flex:1;border:0;background:transparent;border-radius:9px;min-height:44px;font-weight:700;color:var(--mute)}.modes button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 4px #0002}
-.sso{display:grid;gap:10px}.sso button{min-height:48px;border-radius:12px;font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;gap:10px}.sso .g{background:#fff;color:#1f1f1f;border:1px solid #c7c9d1}.sso .a{background:#000;color:#fff;border:1px solid #000}.or{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:13px}.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.sso{display:grid;gap:10px}.sso button{min-height:48px;border-radius:12px;font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;gap:10px}.sso .g{background:#fff;color:#1f1f1f;border:1px solid #c7c9d1}.sso .a{background:#000;color:#fff;border:1px solid #000}.sso .ln{background:#06c755;color:#fff;border:1px solid #06c755}.linebox{display:flex;gap:12px;align-items:center;flex-wrap:wrap;border:1px solid #06c75555;background:#06c7550f;border-radius:14px;padding:12px 16px;margin:0 0 12px}.linebox p{margin:0;margin-right:auto;font-size:14px;line-height:1.5}.linebox b{display:block;font-size:15px}.btn.line-btn{background:#06c755;color:#fff;border:0;min-height:44px;border-radius:999px;padding:0 18px;font-weight:700}.linebox .unl{background:none;border:0;color:var(--mute);text-decoration:underline;min-height:44px;font-size:13px}.or{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:13px}.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
 .err{color:var(--danger);font-size:14px;min-height:1.2em;margin:0}
 .toast{position:fixed;left:50%;top:76px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;z-index:50;font-weight:500;max-width:calc(100vw - 32px);opacity:0;pointer-events:none;transition:opacity .2s}
 .toast.on{opacity:1}
@@ -365,6 +365,7 @@ label.f input{font-size:16px;min-height:48px;border:1px solid var(--line);border
 <section class="band" id="mine">
   <div class="wrap">
     <div class="head"><div><h2>我的預約</h2><p>開打前 24 小時以上可以線上取消，24 小時內請直接聯絡櫃檯。</p></div></div>
+    <div class="linebox" id="lineBox" hidden></div>
     <ul class="mine-list" id="mineList"></ul>
   </div>
 </section>
@@ -472,7 +473,7 @@ label.f input{font-size:16px;min-height:48px;border:1px solid var(--line);border
 <dialog id="login">
   <form class="dlg" id="loginForm" novalidate>
     <h3>登入文羽羽球館</h3>
-    <div class="sso"><button type="button" class="g" data-sso="google">使用 Google 登入</button><button type="button" class="a" data-sso="apple">使用 Apple 登入</button></div>
+    <div class="sso"><button type="button" class="ln" id="lineLogin" hidden>使用 LINE 登入</button><button type="button" class="g" data-sso="google">使用 Google 登入</button><button type="button" class="a" data-sso="apple">使用 Apple 登入</button></div>
     <div class="or">或用 Email</div>
     <div class="modes" role="tablist"><button type="button" data-m="in" aria-pressed="true">登入</button><button type="button" data-m="up" aria-pressed="false">註冊新帳號</button></div>
     <label class="f">Email<input id="lgEmail" type="email" autocomplete="email" placeholder="you@example.com"></label>
@@ -580,7 +581,7 @@ const msLabel = (m) => '每週' + wkOf(m.start_date) + ' ' + pad(m.start_hour) +
 const CFG = window.WENYU_CONFIG || {};
 const LIVE = !!(CFG.url && CFG.anonKey && window.supabase && window.supabase.createClient);
 const sb = LIVE ? window.supabase.createClient(CFG.url, CFG.anonKey) : null;
-{ const pv = Array.isArray(CFG.providers) ? CFG.providers : ['google', 'apple']; document.querySelectorAll('[data-sso]').forEach((b) => { if (!pv.includes(b.dataset.sso)) b.hidden = true; }); if (!pv.length) document.querySelectorAll('.sso, .or').forEach((el) => { el.hidden = true; }); }
+{ const pv = Array.isArray(CFG.providers) ? CFG.providers : ['google', 'apple']; document.querySelectorAll('[data-sso]').forEach((b) => { if (!pv.includes(b.dataset.sso)) b.hidden = true; }); if (!pv.length && !(CFG.lineLiffId && window.supabase)) document.querySelectorAll('.sso, .or').forEach((el) => { el.hidden = true; }); }
 
 const pad = (n) => (n < 10 ? '0' : '') + n;
 const ymd = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
@@ -602,6 +603,7 @@ const ERR = {
   NOT_LOGGED_IN: '請先登入', HAS_PENDING: '你已經有一筆會員申請在審核中，館方確認後才能再申請', BAD_TIER: '請選擇方案', TOO_LATE: '開打前 24 小時內無法線上取消，請聯絡櫃檯', BAD_SLOTS: '一次最多預約 24 小時',
   'Invalid login credentials': 'Email 或密碼不正確', 'Email not confirmed': '請先到信箱點確認信，再回來登入',
   'User already registered': '這個 Email 已經註冊過，請直接登入',
+  LINE_TAKEN: '這個 LINE 已經綁定另一個會員帳號，請先用那個帳號登入', LINE_ONLY: '這個帳號是用 LINE 註冊的，不能解除綁定', LINE_TOKEN_INVALID: 'LINE 驗證逾時，請再試一次', LINE_NOT_SETUP: 'LINE 功能尚未設定完成', LIFF_LOAD: '無法連線到 LINE，請稍後再試',
   'provider is not enabled': '這個登入方式還沒在 Supabase 開啟', 'Unsupported provider': '這個登入方式還沒在 Supabase 開啟'
 };
 const errMsg = (e) => { const m = (e && (e.message || e.error_description)) || String(e); for (const k in ERR) if (m.indexOf(k) >= 0) return ERR[k]; return '發生錯誤：' + m; };
@@ -675,7 +677,7 @@ const live = {
     if (error) throw error;
     const meta = data.session.user.user_metadata || {};
     if (!p) return { id: data.session.user.id, email: data.session.user.email, name: meta.full_name || meta.name || '', phone: '', tier: 'none', exp: '', request: null, admin: false };
-    return { id: p.id, email: p.email, name: p.name || meta.full_name || meta.name || '', phone: p.phone, tier: p.tier, exp: p.tier_exp || '', request: p.tier_request, last5: p.pay_last5 || '', admin: p.is_admin };
+    return { id: p.id, email: p.email, name: p.name || meta.full_name || meta.name || '', phone: p.phone, tier: p.tier, exp: p.tier_exp || '', request: p.tier_request, last5: p.pay_last5 || '', admin: p.is_admin, line: p.line_user_id ? (p.line_name || 'LINE') : '', lineOnly: /@line\.we-nyu\.com$/.test(p.email || '') };
   },
   async signIn(email, pw) { const { error } = await sb.auth.signInWithPassword({ email, password: pw }); if (error) throw error; },
   async signUp(email, pw, name, phone) {
@@ -712,6 +714,72 @@ const live = {
 };
 const api = LIVE ? live : demo;
 
+// ---------- LINE：綁定 LINE、用 LINE 登入、在 LINE 裡打開自動登入（config.js 填了 lineLiffId 才會出現）----------
+const LIFF_ID = (LIVE && CFG.lineLiffId) || '';
+const LKEY = 'wenyu-line';
+const IN_LINE = /\bLine\//i.test(navigator.userAgent);
+let liffP = null;
+function loadLiff() {
+  if (!LIFF_ID) return Promise.reject(new Error('LINE_NOT_SETUP'));
+  if (!liffP) {
+    liffP = (window.liff ? Promise.resolve() : new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'https://static.line-scdn.net/liff/edge/2/sdk.js'; sc.onload = ok; sc.onerror = () => no(new Error('LIFF_LOAD')); document.head.appendChild(sc); }))
+      .then(() => window.liff.init({ liffId: LIFF_ID })).then(() => window.liff)
+      .catch((e) => { liffP = null; throw e; });
+  }
+  return liffP;
+}
+const lineGo = (lf, mode) => { try { sessionStorage.setItem(LKEY, mode); } catch (e) { /* 無法暫存就回首頁 */ } if (sel.size) savePending(); lf.login({ redirectUri: location.origin + location.pathname }); return 'redirect'; };
+async function lineCall(mode, retried) {
+  const lf = await loadLiff();
+  if (!lf.isLoggedIn()) return lineGo(lf, mode);
+  const { data, error } = await sb.functions.invoke('line-auth', { body: { id_token: lf.getIDToken(), mode } });
+  if (error) {
+    let m = error.message; try { const j = await error.context.json(); m = j.error || m; } catch (e) { /* 用原本的訊息 */ }
+    if (m === 'LINE_TOKEN_INVALID' && !retried && !lf.isInClient()) { try { lf.logout(); } catch (e) { /* 已登出 */ } return lineGo(lf, mode); }
+    throw new Error(m);
+  }
+  if (mode === 'login') {
+    let r = await sb.auth.verifyOtp({ token_hash: data.token_hash, type: 'magiclink' });
+    if (r.error) r = await sb.auth.verifyOtp({ token_hash: data.token_hash, type: 'email' });
+    if (r.error) throw r.error;
+  }
+  return data;
+}
+async function lineLogin(auto) {
+  const b = $('lineLogin'); b.disabled = true;
+  try {
+    const d = await lineCall('login'); if (d === 'redirect') return;
+    if ($('login').open) $('login').close();
+    askedComplete = false; await refresh(true);
+    toast(d.is_new ? '已用 LINE 建立會員，歡迎！' : '歡迎，' + ((user && user.name) || '') + '！');
+    if (after) { const f = after; after = null; f(); }
+  } catch (e) { if ($('login').open) $('lgErr').textContent = errMsg(e); else if (!auto) toast(errMsg(e)); else toast('LINE 自動登入沒有成功，請按「登入」再試一次'); }
+  finally { b.disabled = false; }
+}
+async function lineBind() {
+  try { const d = await lineCall('bind'); if (d === 'redirect') return; await refresh(true); document.getElementById('mine').scrollIntoView(); toast('已綁定 LINE，之後預約與會員通知會傳到你的 LINE'); }
+  catch (e) { toast(errMsg(e)); }
+}
+function renderLineBox() {
+  const b = $('lineBox');
+  if (!LIFF_ID || !user) { b.hidden = true; return; }
+  b.hidden = false;
+  b.innerHTML = user.line
+    ? '<p><b>已綁定 LINE：' + esc(user.line) + '</b>預約成功、館方取消、會員開通與快到期，都會用 LINE 通知你。</p>' + (user.lineOnly ? '' : '<button type="button" class="unl" data-line="unbind">解除綁定</button>')
+    : '<p><b>綁定 LINE 接收通知</b>預約成功、館方取消、會員開通與快到期，直接傳到你的 LINE。</p><button type="button" class="btn line-btn" data-line="bind">綁定 LINE</button>';
+}
+async function lineStart() {
+  if (!LIFF_ID) return;
+  let intent = null; try { intent = sessionStorage.getItem(LKEY); sessionStorage.removeItem(LKEY); } catch (e) { intent = null; }
+  const liffUrl = /liff\.state|liffClientId|liffRedirectUri/.test(location.search + location.hash);
+  if (!intent && !IN_LINE && !liffUrl) return;
+  let lf; try { lf = await loadLiff(); } catch (e) { if (intent) toast(errMsg(e)); return; }
+  if (!/liff\.state/.test(location.search)) cleanUrl();
+  const { data } = await sb.auth.getSession();
+  if (intent === 'bind') { if (data.session) lineBind(); return; }
+  if (intent === 'login' || (lf.isInClient() && !data.session)) lineLogin(intent !== 'login');
+}
+
 const slot = (ds) => busy[ds];
 const mine = (ds, c, h) => !!(slot(ds) && slot(ds).mine.has(c + '|' + h));
 const others = (ds, c, h) => !!(slot(ds) && slot(ds).taken.has(c + '|' + h) && !mine(ds, c, h));
@@ -745,7 +813,7 @@ function renderDates() {
   $('dates').innerHTML = h;
   const sat = (6 - first.getDay() + 7) % 7 || 7, sun = (7 - first.getDay()) % 7 || 7;
   const Q = [['今天', 0], ['明天', 1], ['後天', 2], ['這週六', first.getDay() === 6 ? 0 : sat], ['這週日', first.getDay() === 0 ? 0 : sun], ['下週同一天', 7]];
-  $('quick').innerHTML = Q.map((q) => '<button type="button" data-q="' + q[1] + '" aria-pressed="' + (q[1] === day) + '">' + q[0] + '</button>').join('');
+  $('quick').innerHTML = Q.filter((q, i) => Q.findIndex((x) => x[1] === q[1]) === i).map((q) => '<button type="button" data-q="' + q[1] + '" aria-pressed="' + (q[1] === day) + '">' + q[0] + '</button>').join('');
   $('pickedDay').innerHTML = (sel0.getMonth() + 1) + '/' + sel0.getDate() + '（週' + WK[sel0.getDay()] + '）' + '<small>' + (day === 0 ? '今天' : day === 1 ? '明天' : day + ' 天後') + (isWeekend(ymd(sel0)) ? '・假日價' : '・平日價') + '</small>';
 }
 
@@ -903,7 +971,7 @@ function freeToday() {
   const count = () => { let n = 0; for (let h = OPEN; h < CLOSE; h++) COURTS.forEach((c) => { if (!past(ds, h) && !others(ds, c, h) && !mine(ds, c, h)) n++; }); $('freeCount').textContent = n; };
   slot(ds) ? count() : loadBusy(ds).then(count).catch(() => { $('freeCount').textContent = '—'; });
 }
-function all() { renderWho(); renderDates(); renderBoard(); renderMe(); renderMine(); freeToday(); }
+function all() { renderWho(); renderDates(); renderBoard(); renderMe(); renderLineBox(); renderMine(); freeToday(); }
 
 async function refresh(full) {
   if (full) {
@@ -983,6 +1051,17 @@ $('loginForm').addEventListener('submit', async (e) => {
   } catch (ex) { err(errMsg(ex)); } finally { go.disabled = false; }
 });
 $('lgCancel').addEventListener('click', () => { after = null; $('login').close(); });
+$('lineLogin').hidden = !LIFF_ID;
+if (IN_LINE) document.querySelectorAll('[data-sso="google"]').forEach((b) => { b.hidden = true; }); // Google 不允許在 LINE 裡登入
+$('lineLogin').addEventListener('click', () => { $('lgErr').textContent = ''; lineLogin(false); });
+$('lineBox').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-line]'); if (!b) return;
+  if (b.dataset.line === 'bind') return lineBind();
+  if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = '再按一次確認解除'; return; }
+  b.disabled = true;
+  try { const { error } = await sb.rpc('unlink_line'); if (error) throw error; await refresh(true); toast('已解除 LINE 綁定'); }
+  catch (ex) { toast(errMsg(ex)); b.disabled = false; }
+});
 $('who').addEventListener('click', () => { if (!user) return openLogin(); showCard(); });
 $('pfClose').addEventListener('click', () => $('profile').close());
 $('dCardClose').addEventListener('click', () => { clearInterval(clockT); $('dCard').close(); });
@@ -1110,14 +1189,17 @@ if (!LIVE) { $('modeNote').hidden = false; $('modeNote').textContent = '目前�
 if (LIVE) sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_IN' || ev === 'SIGNED_OUT') setTimeout(() => refresh(true), 0); });
 
 // 一頁式網址保持乾淨：點選單只捲動、不在網址加 #；進站時清掉 ?v=… 與 #…
+function cleanUrl() { try { if (location.search || location.hash || location.href.endsWith('#')) history.replaceState(null, '', location.pathname); } catch (e) { /* 預覽環境不允許就略過 */ } }
 {
-  const clean = () => { try { if (location.search || location.hash || location.href.endsWith('#')) history.replaceState(null, '', location.pathname); } catch (e) { /* 預覽環境不允許就略過 */ } };
+  const clean = cleanUrl;
+  // 從 LINE 登入回來／在 LINE 裡打開時，網址帶著 LINE 的參數：交給 lineStart() 處理完再清
+  const liffReturn = /liff\.state|liffClientId|liffRedirectUri/.test(location.search + location.hash);
   // Google／Apple／Email 確認信登入回來時，網址後面帶著登入資訊：先交給 Supabase 處理完再清
-  const authReturn = /access_token|refresh_token|[?&#]code=|error_description|type=recovery/.test(location.search + location.hash);
+  const authReturn = liffReturn || /access_token|refresh_token|[?&#]code=|error_description|type=recovery/.test(location.search + location.hash);
   const target = !authReturn && location.hash && document.getElementById(location.hash.slice(1));
   if (target) setTimeout(() => target.scrollIntoView(), 50);
   if (!authReturn) clean();
-  else if (LIVE) {
+  else if (LIVE && !liffReturn) {
     sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION') setTimeout(clean, 0); });
     setTimeout(clean, 8000);
   }
@@ -1143,6 +1225,7 @@ $('installBtn').addEventListener('click', async () => {
 if ('serviceWorker' in navigator && location.protocol === 'https:') { try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) { /* 預覽環境不支援 */ } }
 
 refresh(true);
+lineStart();
 setInterval(() => { delete busy[ymd(new Date())]; freeToday(); if (day === 0 && !sel.size) renderBoard(); if (user) loadNotices(true); }, 60000);
 }
 </script>

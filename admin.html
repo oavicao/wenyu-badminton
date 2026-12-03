@@ -65,6 +65,7 @@ tbody tr:hover{background:var(--soft)}
 .pill.req{background:var(--lime);color:var(--limeink)}
 .pill.exp{background:var(--warnbg);color:var(--warn)}
 .pill.admin{background:var(--ink);color:var(--bg)}
+.pill.line{background:#06c755;color:#fff}
 .empty{color:var(--mute);background:var(--soft);border-radius:14px;padding:18px;text-align:center}
 .datebar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
 .datebar input{min-height:44px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg);font-size:16px}
@@ -194,6 +195,7 @@ dialog::backdrop{background:#14110ecc}
 {
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const mailOf = (c) => (/@line\.we-nyu\.com$/.test(c.email || '') ? '用 LINE 註冊' : (c.email || ''));
 const money = (n) => 'NT$' + Math.round(n || 0).toLocaleString('en-US');
 const pad = (n) => (n < 10 ? '0' : '') + n;
 const ymd = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
@@ -330,7 +332,7 @@ function renderCustomers() {
   $('custTable').innerHTML = '<table class="stack"><thead><tr><th>客人</th><th>電話</th><th>會員</th><th>到期日</th><th class="num">未來預約</th><th class="num">累計時數</th><th class="num">累計消費</th><th>最後登入</th></tr></thead><tbody>' +
     list.map((c) => {
       const tn = tierNow(c), expired = c.tier !== 'none' && tn === 'none', soonx = tn !== 'none' && c.tier_exp <= soonEnd;
-      return '<tr data-id="' + esc(c.id) + '"><td><div class="nm">' + esc(c.name || '（未填姓名）') + (c.is_admin ? ' <span class="pill admin">館方</span>' : '') + '</div><div class="sub">' + esc(c.email) + '</div></td><td>' + esc(c.phone || '—') + '</td><td><span class="pill ' + tn + '">' + TIERS[tn].n + '</span>' + (c.tier_request ? ' <span class="pill req">申請' + esc(TIERS[c.tier_request].n) + (c.pay_last5 ? '・末五碼 ' + esc(c.pay_last5) : '') + '</span>' : '') + (expired ? ' <span class="pill exp">已過期</span>' : '') + '</td><td>' + (c.tier_exp ? esc(c.tier_exp.replace(/-/g, '/')) + (soonx ? ' <span class="pill exp">快到期</span>' : '') : '—') + '</td><td class="num">' + (c.bookings_upcoming || 0) + '</td><td class="num">' + (c.bookings_total || 0) + '</td><td class="num">' + money(c.spent) + '</td><td>' + fmtTime(c.last_sign_in_at) + '</td></tr>';
+      return '<tr data-id="' + esc(c.id) + '"><td><div class="nm">' + esc(c.name || '（未填姓名）') + (c.is_admin ? ' <span class="pill admin">館方</span>' : '') + (c.line_linked ? ' <span class="pill line">LINE</span>' : '') + '</div><div class="sub">' + esc(mailOf(c)) + '</div></td><td>' + esc(c.phone || '—') + '</td><td><span class="pill ' + tn + '">' + TIERS[tn].n + '</span>' + (c.tier_request ? ' <span class="pill req">申請' + esc(TIERS[c.tier_request].n) + (c.pay_last5 ? '・末五碼 ' + esc(c.pay_last5) : '') + '</span>' : '') + (expired ? ' <span class="pill exp">已過期</span>' : '') + '</td><td>' + (c.tier_exp ? esc(c.tier_exp.replace(/-/g, '/')) + (soonx ? ' <span class="pill exp">快到期</span>' : '') : '—') + '</td><td class="num">' + (c.bookings_upcoming || 0) + '</td><td class="num">' + (c.bookings_total || 0) + '</td><td class="num">' + money(c.spent) + '</td><td>' + fmtTime(c.last_sign_in_at) + '</td></tr>';
     }).join('') + '</tbody></table>';
 }
 $('q').addEventListener('input', renderCustomers);
@@ -349,7 +351,7 @@ async function openCustomer(id) {
 function renderCustForm() {
   const c = cur;
   $('custForm').innerHTML =
-    '<h3>' + esc(c.name || '（未填姓名）') + '</h3><p class="note">' + esc(c.email) + '・註冊於 ' + fmtTime(c.created_at) + '・最後登入 ' + fmtTime(c.last_sign_in_at) + '</p>' +
+    '<h3>' + esc(c.name || '（未填姓名）') + '</h3><p class="note">' + esc(mailOf(c)) + (c.line_linked ? '・LINE 已綁定（' + esc(c.line_name || '') + '，通知會推播到 LINE）' : '・未綁定 LINE') + '・註冊於 ' + fmtTime(c.created_at) + '・最後登入 ' + fmtTime(c.last_sign_in_at) + '</p>' +
     (c.membership && c.membership.status === 'pending' ? '<div class="reqbar"><span>申請' + esc(TIERS[c.membership.plan].n) + '：' + esc(msText(c.membership)) + (c.membership.pay_last5 ? '・轉出末五碼 ' + esc(c.membership.pay_last5) : '・尚未填末五碼') + '</span><button class="btn sm blue" type="button" data-approve="' + c.membership.id + '">已收款，開通</button><button class="btn sm line" type="button" data-reject="' + c.membership.id + '" style="background:#fff">不通過</button></div>'
       : c.membership ? '<p class="note"><b>固定場：</b>' + esc(TIERS[c.membership.plan].n) + '・' + esc(msText(c.membership)) + '</p>' : '') +
     '<div class="grid2"><label class="f">姓名<input id="cName" maxlength="40" value="' + esc(c.name) + '"></label><label class="f">手機<input id="cPhone" maxlength="20" inputmode="tel" value="' + esc(c.phone) + '"></label></div>' +

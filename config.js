@@ -6,5 +6,7 @@ window.WENYU_CONFIG = {
   url: 'https://tgaowzsonfauoswyhcrc.supabase.co',
   anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRnYW93enNvbmZhdW9zd3loY3JjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyMDkwMTUsImV4cCI6MjExMTc4NTAxNX0.ChpdCiu0WFw3AIu92pe9pb-efxsjzfgHnjB_iRlwFWI',
   // 要顯示的第三方登入按鈕：在 Supabase 開好哪個就填哪個，例如 ['google'] 或 ['google', 'apple']
-  providers: ['google']
+  providers: ['google'],
+  // LINE 登入／綁定：LINE Developers → LINE Login 頻道 → LIFF 的 LIFF ID（例如 2001234567-AbCdEfGh）。留空＝不顯示 LINE 功能
+  lineLiffId: ''
 };
