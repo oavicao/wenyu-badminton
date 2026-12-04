@@ -35,7 +35,8 @@ Deno.serve(async (req) => {
       auth: { persistSession: false, autoRefreshToken: false }
     });
     const lineCols = { line_user_id: sub, line_name: name, line_picture: picture, line_linked_at: new Date().toISOString() };
-    const { data: owner } = await admin.from('profiles').select('id').eq('line_user_id', sub).maybeSingle();
+    const { data: owner, error: oe } = await admin.from('profiles').select('id').eq('line_user_id', sub).maybeSingle();
+    if (oe) throw oe;  // 讀不到會員資料（例如權限不足）就直接回報，不要誤當成新會員
 
     // 2a. 綁定到目前登入的會員
     if (mode === 'bind') {
@@ -75,6 +76,7 @@ Deno.serve(async (req) => {
     if (le) throw le;
     return json({ token_hash: l.properties.hashed_token, is_new: isNew });
   } catch (e) {
+    console.error('line-auth failed:', (e as Error)?.message || e);
     return json({ error: String((e as Error)?.message || e) }, 500);
   }
 });
