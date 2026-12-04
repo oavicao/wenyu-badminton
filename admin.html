@@ -99,6 +99,7 @@ dialog::backdrop{background:#14110ecc}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
 .box{background:var(--soft);border-radius:14px;padding:14px;display:grid;gap:10px}
 .box .row{display:flex;gap:8px;flex-wrap:wrap}
+.danger{display:flex;gap:12px;align-items:center;flex-wrap:wrap;border:1px dashed var(--danger);border-radius:12px;padding:12px 14px;margin-top:6px}.danger div{flex:1;min-width:200px}.danger b{display:block;color:var(--danger)}.danger span{font-size:13px;color:var(--mute)}
 .reqbar{background:var(--lime);color:var(--limeink);border-radius:12px;padding:10px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-weight:700}
 .reqbar span{margin-right:auto}
 .blist{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:260px;overflow:auto}
@@ -216,7 +217,7 @@ const CFG = window.WENYU_CONFIG || {};
 const LIVE = !!(CFG.url && CFG.anonKey && window.supabase && window.supabase.createClient);
 const sb = LIVE ? window.supabase.createClient(CFG.url, CFG.anonKey) : null;
 { const pv = Array.isArray(CFG.providers) ? CFG.providers : ['google', 'apple']; document.querySelectorAll('[data-sso]').forEach((b) => { if (!pv.includes(b.dataset.sso)) b.hidden = true; }); if (!pv.length) document.querySelectorAll('.sso, .or').forEach((el) => { el.hidden = true; }); }
-const errMsg = (e) => { const m = (e && e.message) || String(e); if (e && e.code === '23505') return '這個時段已經有人預約了'; if (/Invalid login/.test(m)) return 'Email 或密碼不正確'; if (/NOT_ADMIN/.test(m)) return '這個帳號沒有後台權限'; return '發生錯誤：' + m; };
+const errMsg = (e) => { const m = (e && e.message) || String(e); if (e && e.code === '23505') return '這個時段已經有人預約了'; if (/Invalid login/.test(m)) return 'Email 或密碼不正確'; if (/NOT_ADMIN/.test(m)) return '這個帳號沒有後台權限'; if (/CANNOT_DELETE_SELF/.test(m)) return '不能刪除自己的帳號'; if (/CANNOT_DELETE_ADMIN/.test(m)) return '這是館方帳號，不能從這裡刪除'; if (/NOT_FOUND/.test(m)) return '找不到這位會員，可能已經被刪除'; return '發生錯誤：' + m; };
 
 // ---------- 資料層 ----------
 const SEL = 'id,date,court,hour,price,status,source,guest_name,guest_phone,user_id,profiles(name,phone)';
@@ -232,6 +233,7 @@ const live = {
   async saveCustomer(id, patch) { const { error } = await sb.from('profiles').update(patch).eq('id', id); if (error) throw error; },
   async approveMembership(id) { const { error } = await sb.rpc('approve_membership', { p_id: id }); if (error) throw error; },
   async rejectMembership(id) { const { error } = await sb.rpc('reject_membership', { p_id: id }); if (error) throw error; },
+  async deleteMember(id) { const { data, error } = await sb.rpc('admin_delete_member', { p_id: id }); if (error) throw error; return data; },
   async day(ds) { const { data, error } = await sb.from('bookings').select(SEL).eq('date', ds).neq('status', 'cancelled'); if (error) throw error; return data || []; },
   async ofCustomer(id) { const { data, error } = await sb.from('bookings').select(SEL).eq('user_id', id).order('date', { ascending: false }).order('hour', { ascending: false }).limit(40); if (error) throw error; return data || []; },
   async setStatus(ids, st) { const { error } = await sb.from('bookings').update({ status: st, cancelled_at: st === 'cancelled' ? new Date().toISOString() : null }).in('id', ids); if (error) throw error; },
@@ -281,6 +283,7 @@ const demo = {
   async saveCustomer(id, patch) { Object.assign(demoCust.find((c) => c.id === id), patch); },
   async approveMembership() { /* 示範模式不處理 */ },
   async rejectMembership() { /* 示範模式不處理 */ },
+  async deleteMember(id) { const i = demoCust.findIndex((c) => c.id === id); if (i >= 0) demoCust.splice(i, 1); return { cancelled: 0, kept: 0 }; },
   async day(ds) { return demoDay(ds).filter((b) => b.status !== 'cancelled'); },
   async ofCustomer(id) { return Object.values(demoDays).flat().filter((b) => b.user_id === id).sort((a, b) => b.date.localeCompare(a.date) || b.hour - a.hour).slice(0, 40); },
   async setStatus(ids, st) { Object.values(demoDays).flat().forEach((b) => { if (ids.includes(b.id)) b.status = st; }); },
@@ -341,7 +344,7 @@ $('filter').addEventListener('change', renderCustomers);
 $('custKpis').addEventListener('click', (e) => { const b = e.target.closest('[data-f]'); if (b) { $('filter').value = b.dataset.f; renderCustomers(); } });
 $('custTable').addEventListener('click', (e) => { const r = e.target.closest('tr[data-id]'); if (r) openCustomer(r.dataset.id); });
 
-let cur = null, curBookings = [];
+let cur = null, curBookings = [], myId = null;
 const extend = (c, k) => { const base = c.tier_exp && c.tier_exp >= today() ? c.tier_exp : today(); const d = new Date(base + 'T00:00'); d.setMonth(d.getMonth() + TIERS[k].months); return ymd(d); };
 async function openCustomer(id) {
   cur = Object.assign({}, customers.find((c) => c.id === id)); if (!cur.id) return;
@@ -360,6 +363,7 @@ function renderCustForm() {
     '<div class="row">' + ['m', 'q', 'h', 'y'].map((k) => '<button class="btn sm line" type="button" data-ext="' + k + '">' + (c.tier === k ? '續' : '開通') + TIERS[k].n + '</button>').join('') + '</div><p class="note" id="tierHint">續約會從目前到期日往後加；已過期就從今天開始算。</p></div>' +
     '<label class="f">館方備註<textarea id="cNote" maxlength="500">' + esc(c.note) + '</textarea></label>' +
     '<div><h3 style="font-size:17px;margin-bottom:8px">預約紀錄</h3><ul class="blist" id="cBookings"><li>載入中…</li></ul></div>' +
+    (c.is_admin || c.id === myId ? '' : '<div class="danger"><div><b>刪除會員</b><span>刪除帳號後無法復原。未來的預約會取消並釋出場地，過去的預約紀錄會保留在營收統計裡。</span></div><button class="btn sm red" type="button" data-delmember="1">刪除這位會員</button></div>') +
     '<p class="err" id="cErr"></p><div class="foot"><button class="btn line" type="button" data-close="1">關閉</button><button class="btn blue" type="submit">儲存</button></div>';
 }
 function renderBookingList() {
@@ -387,6 +391,19 @@ $('custForm').addEventListener('click', async (e) => {
     return;
   }
   if (false) { const k = cur.tier_request; $('cTier').value = k; $('cExp').value = extend(Object.assign({}, cur, { tier_exp: cur.tier === k ? cur.tier_exp : null }), k); cur.approve = true; t.closest('.reqbar').innerHTML = '<span>將開通' + esc(TIERS[k].n) + '至 ' + esc($('cExp').value.replace(/-/g, '/')) + '，按「儲存」生效</span>'; return; }
+  const dm = t.closest('[data-delmember]');
+  if (dm) {
+    const up = curBookings.filter((b) => b.status === 'booked' && new Date(b.date + 'T' + pad(b.hour) + ':00') > new Date()).length;
+    if (dm.dataset.sure !== '1') { dm.dataset.sure = '1'; dm.textContent = '確定刪除「' + (cur.name || '這位會員') + '」？' + (up ? '會取消 ' + up + ' 筆未來預約，' : '') + '再按一次'; return; }
+    dm.disabled = true;
+    try {
+      const r = await api.deleteMember(cur.id);
+      $('dCust').close();
+      toast('已刪除會員 ' + (cur.name || '') + (r && r.cancelled ? '，取消了 ' + r.cancelled + ' 筆未來預約' : ''));
+      await loadCustomers();
+    } catch (ex) { $('cErr').textContent = errMsg(ex); dm.disabled = false; }
+    return;
+  }
   const bc = t.closest('[data-bcancel]');
   if (bc) {
     if (bc.dataset.sure !== '1') { bc.dataset.sure = '1'; bc.textContent = '確認取消'; return; }
@@ -509,6 +526,7 @@ $('statMonth').addEventListener('change', loadStats);
 async function start() {
   let me = null;
   try { me = await api.me(); } catch (e) { me = null; }
+  myId = me && me.id;
   const ok = me && me.is_admin;
   $('loginView').hidden = !!ok; $('tabs').hidden = !ok; $('meBox').hidden = !ok;
   if (!ok) {
