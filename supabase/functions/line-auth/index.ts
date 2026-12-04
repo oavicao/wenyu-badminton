@@ -16,7 +16,10 @@ const json = (b: unknown, status = 200) =>
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   try {
-    const { id_token, mode } = await req.json();
+    const body = await req.json();
+    const { id_token, mode } = body;
+    // 前台的診斷紀錄（LINE 流程走到哪一步），只寫進 log，不碰資料庫
+    if (mode === 'log') { console.log('[client]', JSON.stringify(body.info || {}).slice(0, 1000)); return json({ ok: true }); }
     const channelId = Deno.env.get('LINE_LOGIN_CHANNEL_ID');
     if (!channelId) return json({ error: 'LINE_NOT_SETUP' }, 500);
     if (!id_token) return json({ error: 'NO_TOKEN' }, 400);
