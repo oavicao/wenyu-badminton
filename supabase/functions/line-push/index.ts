@@ -32,11 +32,13 @@ Deno.serve(async (req) => {
     });
     if (!r.ok) {
       const detail = await r.text();
+      console.error('LINE push rejected:', r.status, detail);
       await admin.from('notifications').update({ line_sent_at: null }).eq('id', id);
       return json({ error: 'LINE_PUSH_FAILED', detail }, 502);
     }
     return json({ ok: true });
   } catch (e) {
+    console.error('line-push failed:', (e as Error)?.message || e);
     return json({ error: String((e as Error)?.message || e) }, 500);
   }
 });
