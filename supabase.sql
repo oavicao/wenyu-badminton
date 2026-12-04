@@ -519,3 +519,9 @@ begin
 end $$;
 revoke execute on function public.admin_customers() from public, anon;
 grant execute on function public.admin_customers() to authenticated;
+
+-- 伺服器端（Edge Function line-auth / line-push）用 service_role 讀寫會員與通知
+-- 這個專案的資料表不會自動開權限給 API 角色，所以要明確授權（service_role 只在伺服器上使用，前台拿不到）
+grant usage on schema public to service_role;
+grant select, update on public.profiles to service_role;
+grant select, update on public.notifications to service_role;
