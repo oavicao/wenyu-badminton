@@ -525,3 +525,30 @@ grant execute on function public.admin_customers() to authenticated;
 grant usage on schema public to service_role;
 grant select, update on public.profiles to service_role;
 grant select, update on public.notifications to service_role;
+
+-- ---------- 10. 館方刪除會員 ----------
+-- 刪除會員帳號：未來的預約先取消（釋出場地、不另外通知），過去的預約紀錄保留做營收統計（變成「已刪除會員」）；
+-- 會員方案申請、通知、LINE 綁定跟著帳號一起刪除。不能刪自己，也不能刪館方帳號（要先在資料庫取消館方權限）。
+create or replace function public.admin_delete_member(p_id uuid) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare v profiles; n_cancel int; n_keep int;
+begin
+  if not is_admin() then raise exception 'NOT_ADMIN'; end if;
+  if p_id = auth.uid() then raise exception 'CANNOT_DELETE_SELF'; end if;
+  select * into v from profiles where id = p_id;
+  if v.id is null then raise exception 'NOT_FOUND'; end if;
+  if v.is_admin then raise exception 'CANNOT_DELETE_ADMIN'; end if;
+  perform set_config('wenyu.silent', '1', true);
+  update bookings set status = 'cancelled', cancelled_at = now()
+   where user_id = p_id and status = 'booked' and (date + make_time(hour, 0, 0)) > tw_now();
+  get diagnostics n_cancel = row_count;
+  -- 保留過去紀錄：把名字和手機記在預約上，刪帳號後後台仍看得出是誰
+  update bookings set guest_name = coalesce(guest_name, nullif(v.name, '') || '（已刪除會員）', '已刪除會員'),
+                      guest_phone = coalesce(guest_phone, v.phone)
+   where user_id = p_id;
+  select count(*) into n_keep from bookings where user_id = p_id and status <> 'cancelled';
+  delete from auth.users where id = p_id;   -- 會連帶刪除 profiles、memberships、notifications；bookings.user_id 變成空白
+  return jsonb_build_object('cancelled', n_cancel, 'kept', n_keep);
+end $$;
+revoke execute on function public.admin_delete_member(uuid) from public, anon;
+grant execute on function public.admin_delete_member(uuid) to authenticated;
