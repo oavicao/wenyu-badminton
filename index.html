@@ -729,7 +729,10 @@ function loadLiff() {
   }
   return liffP;
 }
-const lineGo = (lf, mode) => { try { sessionStorage.setItem(LKEY, mode); } catch (e) { /* 無法暫存就回首頁 */ } if (sel.size) savePending(); lf.login({ redirectUri: location.origin + location.pathname }); return 'redirect'; };
+// 暫存到 localStorage（15 分鐘有效）：iPhone 從 LINE 授權回來常會開新分頁，sessionStorage 會不見
+const stash = (k, v) => { try { localStorage.setItem(k, JSON.stringify({ v, t: Date.now() })); } catch (e) { /* 無法暫存就算了 */ } };
+const unstash = (k) => { try { const o = JSON.parse(localStorage.getItem(k) || 'null'); localStorage.removeItem(k); sessionStorage.removeItem(k); return o && Date.now() - o.t < 15 * 60 * 1000 ? o.v : null; } catch (e) { return null; } };
+const lineGo = (lf, mode) => { stash(LKEY, mode); if (sel.size) savePending(); lf.login({ redirectUri: location.origin + location.pathname }); return 'redirect'; };
 async function lineCall(mode, retried) {
   const lf = await loadLiff();
   if (!lf.isLoggedIn()) return lineGo(lf, mode);
@@ -752,9 +755,10 @@ async function lineLogin(auto) {
     const d = await lineCall('login'); if (d === 'redirect') return;
     if ($('login').open) $('login').close();
     askedComplete = false; await refresh(true);
+    lineLog('login-ok', { user: !!user });
     toast(d.is_new ? '已用 LINE 建立會員，歡迎！' : '歡迎，' + ((user && user.name) || '') + '！');
     if (after) { const f = after; after = null; f(); }
-  } catch (e) { if ($('login').open) $('lgErr').textContent = errMsg(e); else if (!auto) toast(errMsg(e)); else toast('LINE 自動登入沒有成功，請按「登入」再試一次'); }
+  } catch (e) { lineLog('login-fail', { err: String(e && e.message || e).slice(0, 160) }); if ($('login').open) $('lgErr').textContent = errMsg(e); else if (!auto) toast(errMsg(e)); else toast('LINE 自動登入沒有成功，請按「登入」再試一次'); }
   finally { b.disabled = false; }
 }
 async function lineBind() {
@@ -769,16 +773,34 @@ function renderLineBox() {
     ? '<p><b>已綁定 LINE：' + esc(user.line) + '</b>預約成功、館方取消、會員開通與快到期，都會用 LINE 通知你。</p>' + (user.lineOnly ? '' : '<button type="button" class="unl" data-line="unbind">解除綁定</button>')
     : '<p><b>綁定 LINE 接收通知</b>預約成功、館方取消、會員開通與快到期，直接傳到你的 LINE。</p><button type="button" class="btn line-btn" data-line="bind">綁定 LINE</button>';
 }
+// 診斷紀錄：LINE 流程的關鍵步驟送到伺服器 log（不含個資），出問題時查得到卡在哪
+function lineLog(step, extra) {
+  try { sb.functions.invoke('line-auth', { body: { mode: 'log', info: Object.assign({ step, ua: navigator.userAgent.slice(-80), path: location.pathname + location.search.slice(0, 60) + location.hash }, extra || {}) } }).catch(() => {}); } catch (e) { /* 紀錄失敗不影響使用 */ }
+}
+const LFLAG = 'wenyu-liff'; // 這個分頁是從 LINE（LIFF）打開的
 async function lineStart() {
   if (!LIFF_ID) return;
-  let intent = null; try { intent = sessionStorage.getItem(LKEY); sessionStorage.removeItem(LKEY); } catch (e) { intent = null; }
+  let intent = unstash(LKEY);
+  // 從 LINE 授權回來（網址帶 code 和 liffClientId）：就算記不得要做什麼，也要完成登入／綁定
+  const authBack = /[?&]code=/.test(location.search) && /liffClientId/.test(location.search);
   const liffUrl = /liff\.state|liffClientId|liffRedirectUri/.test(location.search + location.hash);
-  if (!intent && !IN_LINE && !liffUrl) return;
-  let lf; try { lf = await loadLiff(); } catch (e) { if (intent) toast(errMsg(e)); return; }
-  if (!/liff\.state/.test(location.search)) cleanUrl();
+  let fromLiff = false; try { if (/liff\.state/.test(location.search)) sessionStorage.setItem(LFLAG, '1'); fromLiff = sessionStorage.getItem(LFLAG) === '1'; } catch (e) { fromLiff = liffUrl; }
+  if (!intent && !IN_LINE && !fromLiff && !authBack) return;
+  let lf; try { lf = await loadLiff(); } catch (e) { lineLog('init-fail', { err: String(e && e.message || e).slice(0, 120) }); if (intent) toast(errMsg(e)); return; }
+  // 從 LINE 打開時，網址先帶 liff.state，LINE 會馬上轉到真正的頁面（例如 /#book）並重新載入；
+  // 這時先不要登入，否則登入做到一半頁面就被換掉。等轉好的頁面再登入（3 秒內沒轉走才在這裡繼續）。
+  if (/liff\.state/.test(location.search)) {
+    if (intent) stash(LKEY, intent);
+    await new Promise((r) => setTimeout(r, 3000));
+    unstash(LKEY);
+  }
+  cleanUrl();
   const { data } = await sb.auth.getSession();
+  if (!intent && authBack && lf.isLoggedIn()) intent = data.session ? 'bind' : 'login';
+  const inClient = lf.isInClient();
+  lineLog('start', { intent, inClient, inLineUA: IN_LINE, session: !!data.session, loggedIn: lf.isLoggedIn() });
   if (intent === 'bind') { if (data.session) lineBind(); return; }
-  if (intent === 'login' || (lf.isInClient() && !data.session)) lineLogin(intent !== 'login');
+  if (intent === 'login' || ((inClient || fromLiff) && !data.session)) lineLogin(intent !== 'login');
 }
 
 const slot = (ds) => busy[ds];
@@ -990,9 +1012,9 @@ async function refresh(full) {
 let askedComplete = false;
 // 第三方登入會離開頁面，先把選好的時段記下來，回來後還原
 const PKEY = 'wenyu-pending';
-function savePending() { try { sessionStorage.setItem(PKEY, JSON.stringify({ day, seg, sel: [...sel] })); } catch (e) { /* 無法暫存就算了 */ } }
+function savePending() { stash(PKEY, { day, seg, sel: [...sel] }); }
 function restorePending() {
-  let p = null; try { p = JSON.parse(sessionStorage.getItem(PKEY) || 'null'); sessionStorage.removeItem(PKEY); } catch (e) { p = null; }
+  const p = unstash(PKEY);
   if (!p || !p.sel || !p.sel.length) return;
   day = p.day; calM = null; seg = p.seg; sel = new Set(p.sel); renderDates(); renderBoard();
   document.getElementById('book').scrollIntoView();
