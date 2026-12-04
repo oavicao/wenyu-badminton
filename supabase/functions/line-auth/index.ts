@@ -2,7 +2,11 @@
 // 前台用 LIFF 取得 LINE 的 ID Token 傳過來，這裡向 LINE 驗證後：
 //   mode = 'bind'  → 綁到目前登入的會員
 //   mode = 'login' → 找到綁定這個 LINE 的會員並登入；沒有就用 LINE 建一個新會員
-// 需要的 Secrets：LINE_LOGIN_CHANNEL_ID（LINE Login 頻道的 Channel ID）
+// 兩種來源：
+//   1. 在 LINE App 裡（LIFF）：前台直接給 id_token
+//   2. 在 Safari／Chrome 等一般瀏覽器：前台給 LINE 授權回來的 code，這裡向 LINE 換成 id_token
+//      （由伺服器換，所以從 LINE App 授權完回到「新分頁」也沒問題）
+// 需要的 Secrets：LINE_LOGIN_CHANNEL_ID、LINE_LOGIN_CHANNEL_SECRET（LINE Login 頻道的 Channel secret）
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const CORS = {
@@ -17,11 +21,30 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   try {
     const body = await req.json();
-    const { id_token, mode } = body;
+    const { mode } = body;
+    let id_token: string | undefined = body.id_token;
     // 前台的診斷紀錄（LINE 流程走到哪一步），只寫進 log，不碰資料庫
     if (mode === 'log') { console.log('[client]', JSON.stringify(body.info || {}).slice(0, 1000)); return json({ ok: true }); }
     const channelId = Deno.env.get('LINE_LOGIN_CHANNEL_ID');
     if (!channelId) return json({ error: 'LINE_NOT_SETUP' }, 500);
+    if (!id_token && body.code) {
+      // 一般瀏覽器：用授權碼向 LINE 換 id_token
+      const secret = Deno.env.get('LINE_LOGIN_CHANNEL_SECRET');
+      if (!secret) return json({ error: 'LINE_NOT_SETUP' }, 500);
+      const redirect = String(body.redirect_uri || '');
+      if (!/^https:\/\/(we-nyu\.com|[a-z0-9-]+\.we-nyu\.com)\//.test(redirect)) return json({ error: 'BAD_REDIRECT' }, 400);
+      const tr = await fetch('https://api.line.me/oauth2/v2.1/token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ grant_type: 'authorization_code', code: String(body.code), redirect_uri: redirect, client_id: channelId, client_secret: secret })
+      });
+      const tj = await tr.json();
+      if (!tr.ok || !tj.id_token) {
+        console.error('LINE token exchange failed:', tr.status, JSON.stringify(tj).slice(0, 300));
+        return json({ error: 'LINE_TOKEN_INVALID', detail: tj.error_description || tj.error || '' }, 401);
+      }
+      id_token = tj.id_token;
+    }
     if (!id_token) return json({ error: 'NO_TOKEN' }, 400);
 
     // 1. 請 LINE 驗證 ID Token（確認是發給我們這個頻道、沒過期）
