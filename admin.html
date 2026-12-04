@@ -345,7 +345,21 @@ $('custKpis').addEventListener('click', (e) => { const b = e.target.closest('[da
 $('custTable').addEventListener('click', (e) => { const r = e.target.closest('tr[data-id]'); if (r) openCustomer(r.dataset.id); });
 
 let cur = null, curBookings = [], myId = null;
-const extend = (c, k) => { const base = c.tier_exp && c.tier_exp >= today() ? c.tier_exp : today(); const d = new Date(base + 'T00:00'); d.setMonth(d.getMonth() + TIERS[k].months); return ymd(d); };
+// 到期日＝從今天（設定當天）起算 N 個月的前一天，例如 12/4 開通月繳 → 1/3 到期（和線上申請會員的算法相同）
+// 月底遇到短月份會停在該月最後一天（1/31 起算一個月 → 2/28），不會跳到下個月
+const extend = (k) => {
+  const t = new Date(today() + 'T00:00'), m = t.getMonth() + TIERS[k].months;
+  const last = new Date(t.getFullYear(), m + 1, 0).getDate();
+  const d = new Date(t.getFullYear(), m, Math.min(t.getDate(), last));
+  d.setDate(d.getDate() - 1);
+  return ymd(d);
+};
+function setTier(k) {
+  $('cTier').value = k;
+  if (k === 'none') { $('cExp').value = ''; $('tierHint').textContent = '已設為非會員，按「儲存」生效。'; return; }
+  $('cExp').value = extend(k);
+  $('tierHint').textContent = '已設為' + TIERS[k].n + '：' + today().replace(/-/g, '/') + ' 起算，到期日 ' + $('cExp').value.replace(/-/g, '/') + '，按「儲存」生效。';
+}
 async function openCustomer(id) {
   cur = Object.assign({}, customers.find((c) => c.id === id)); if (!cur.id) return;
   renderCustForm([]); openDlg('dCust');
@@ -360,7 +374,7 @@ function renderCustForm() {
       : c.membership ? '<p class="note"><b>固定場：</b>' + esc(TIERS[c.membership.plan].n) + '・' + esc(msText(c.membership)) + '</p>' : '') +
     '<div class="grid2"><label class="f">姓名<input id="cName" maxlength="40" value="' + esc(c.name) + '"></label><label class="f">手機<input id="cPhone" maxlength="20" inputmode="tel" value="' + esc(c.phone) + '"></label></div>' +
     '<div class="box"><div class="grid2"><label class="f">會員等級<select id="cTier">' + Object.keys(TIERS).map((k) => '<option value="' + k + '"' + (c.tier === k ? ' selected' : '') + '>' + TIERS[k].n + '</option>').join('') + '</select></label><label class="f">到期日<input id="cExp" type="date" value="' + esc(c.tier_exp || '') + '"></label></div>' +
-    '<div class="row">' + ['m', 'q', 'h', 'y'].map((k) => '<button class="btn sm line" type="button" data-ext="' + k + '">' + (c.tier === k ? '續' : '開通') + TIERS[k].n + '</button>').join('') + '</div><p class="note" id="tierHint">續約會從目前到期日往後加；已過期就從今天開始算。</p></div>' +
+    '<div class="row">' + ['m', 'q', 'h', 'y'].map((k) => '<button class="btn sm line" type="button" data-ext="' + k + '">' + TIERS[k].n + '</button>').join('') + '</div><p class="note" id="tierHint">按會員等級，到期日會自動從今天起算；需要的話也可以手動改到期日。</p></div>' +
     '<label class="f">館方備註<textarea id="cNote" maxlength="500">' + esc(c.note) + '</textarea></label>' +
     '<div><h3 style="font-size:17px;margin-bottom:8px">預約紀錄</h3><ul class="blist" id="cBookings"><li>載入中…</li></ul></div>' +
     (c.is_admin || c.id === myId ? '' : '<div class="danger"><div><b>刪除會員</b><span>刪除帳號後無法復原。未來的預約會取消並釋出場地，過去的預約紀錄會保留在營收統計裡。</span></div><button class="btn sm red" type="button" data-delmember="1">刪除這位會員</button></div>') +
@@ -377,7 +391,7 @@ $('custForm').addEventListener('click', async (e) => {
   const t = e.target;
   if (t.closest('[data-close]')) return $('dCust').close();
   const ext = t.closest('[data-ext]');
-  if (ext) { const k = ext.dataset.ext; $('cTier').value = k; $('cExp').value = extend(Object.assign({}, cur, { tier_exp: cur.tier === k ? cur.tier_exp : null }), k); $('tierHint').textContent = '已設為' + TIERS[k].n + '，到期日 ' + $('cExp').value.replace(/-/g, '/') + '，按「儲存」生效。'; return; }
+  if (ext) { setTier(ext.dataset.ext); return; }
   const ap = t.closest('[data-approve]'), rj = t.closest('[data-reject]');
   if (ap || rj) {
     const b = ap || rj;
@@ -390,7 +404,6 @@ $('custForm').addEventListener('click', async (e) => {
     } catch (ex) { toast(errMsg(ex)); b.disabled = false; }
     return;
   }
-  if (false) { const k = cur.tier_request; $('cTier').value = k; $('cExp').value = extend(Object.assign({}, cur, { tier_exp: cur.tier === k ? cur.tier_exp : null }), k); cur.approve = true; t.closest('.reqbar').innerHTML = '<span>將開通' + esc(TIERS[k].n) + '至 ' + esc($('cExp').value.replace(/-/g, '/')) + '，按「儲存」生效</span>'; return; }
   const dm = t.closest('[data-delmember]');
   if (dm) {
     const up = curBookings.filter((b) => b.status === 'booked' && new Date(b.date + 'T' + pad(b.hour) + ':00') > new Date()).length;
@@ -410,6 +423,7 @@ $('custForm').addEventListener('click', async (e) => {
     try { await api.setStatus([+bc.dataset.bcancel], 'cancelled'); curBookings = await api.ofCustomer(cur.id); renderBookingList(); toast('已取消這筆預約，已通知會員'); } catch (ex) { toast(errMsg(ex)); }
   }
 });
+$('custForm').addEventListener('change', (e) => { if (e.target.id === 'cTier') setTier(e.target.value); });
 $('custForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   const tierV = $('cTier').value, exp = $('cExp').value;
