@@ -717,7 +717,6 @@ const api = LIVE ? live : demo;
 
 // ---------- LINE：綁定 LINE、用 LINE 登入、在 LINE 裡打開自動登入（config.js 填了 lineLiffId 才會出現）----------
 const LIFF_ID = (LIVE && CFG.lineLiffId) || '';
-const LKEY = 'wenyu-line';
 const IN_LINE = /\bLine\//i.test(navigator.userAgent);
 let liffP = null;
 function loadLiff() {
@@ -732,16 +731,23 @@ function loadLiff() {
 // 暫存到 localStorage（15 分鐘有效）：iPhone 從 LINE 授權回來常會開新分頁，sessionStorage 會不見
 const stash = (k, v) => { try { localStorage.setItem(k, JSON.stringify({ v, t: Date.now() })); } catch (e) { /* 無法暫存就算了 */ } };
 const unstash = (k) => { try { const o = JSON.parse(localStorage.getItem(k) || 'null'); localStorage.removeItem(k); sessionStorage.removeItem(k); return o && Date.now() - o.t < 15 * 60 * 1000 ? o.v : null; } catch (e) { return null; } };
-const lineGo = (lf, mode) => { stash(LKEY, mode); if (sel.size) savePending(); lf.login({ redirectUri: location.origin + location.pathname }); return 'redirect'; };
-async function lineCall(mode, retried) {
-  const lf = await loadLiff();
-  if (!lf.isLoggedIn()) return lineGo(lf, mode);
-  const { data, error } = await sb.functions.invoke('line-auth', { body: { id_token: lf.getIDToken(), mode } });
-  if (error) {
-    let m = error.message; try { const j = await error.context.json(); m = j.error || m; } catch (e) { /* 用原本的訊息 */ }
-    if (m === 'LINE_TOKEN_INVALID' && !retried && !lf.isInClient()) { try { lf.logout(); } catch (e) { /* 已登出 */ } return lineGo(lf, mode); }
-    throw new Error(m);
-  }
+const OKEY = 'wenyu-line-web';
+const LOGIN_CH = String(LIFF_ID).split('-')[0]; // LINE Login 頻道 ID（LIFF ID 的前半段）
+const LFLAG = 'wenyu-liff'; // 這個分頁是從 LINE 圖文選單（LIFF）打開的
+const inLiffTab = () => { try { return sessionStorage.getItem(LFLAG) === '1'; } catch (e) { return false; } };
+// 一般瀏覽器（Safari、Chrome…）：用 LINE 網頁登入。LINE 授權完回來的授權碼交給伺服器換，
+// 所以 iPhone 從 LINE App 授權後回到 Safari「新分頁」也能完成。
+function lineWeb(mode) {
+  const state = 'wl' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+  stash(OKEY, { state, mode });
+  if (sel.size) savePending();
+  const q = new URLSearchParams({ response_type: 'code', client_id: LOGIN_CH, redirect_uri: location.origin + '/', state, scope: 'openid profile', bot_prompt: 'aggressive' });
+  location.href = 'https://access.line.me/oauth2/v2.1/authorize?' + q.toString();
+  return 'redirect';
+}
+async function lineFinish(body, mode) {
+  const { data, error } = await sb.functions.invoke('line-auth', { body: Object.assign({ mode }, body) });
+  if (error) { let m = error.message; try { const j = await error.context.json(); m = j.error || m; } catch (e) { /* 用原本的訊息 */ } throw new Error(m); }
   if (mode === 'login') {
     let r = await sb.auth.verifyOtp({ token_hash: data.token_hash, type: 'magiclink' });
     if (r.error) r = await sb.auth.verifyOtp({ token_hash: data.token_hash, type: 'email' });
@@ -749,10 +755,17 @@ async function lineCall(mode, retried) {
   }
   return data;
 }
-async function lineLogin(auto) {
+// 在 LINE App 裡（LIFF）直接拿 LINE 的身分；其他情況走 LINE 網頁登入
+async function lineCall(mode) {
+  let lf = null;
+  if (IN_LINE || inLiffTab()) { try { lf = await loadLiff(); } catch (e) { lf = null; } }
+  if (lf && lf.isInClient()) return lineFinish({ id_token: lf.getIDToken() }, mode);
+  return lineWeb(mode);
+}
+async function lineLogin(auto, web) {
   const b = $('lineLogin'); b.disabled = true;
   try {
-    const d = await lineCall('login'); if (d === 'redirect') return;
+    const d = web ? await lineFinish(web, 'login') : await lineCall('login'); if (d === 'redirect') return;
     if ($('login').open) $('login').close();
     askedComplete = false; await refresh(true);
     lineLog('login-ok', { user: !!user });
@@ -761,8 +774,8 @@ async function lineLogin(auto) {
   } catch (e) { lineLog('login-fail', { err: String(e && e.message || e).slice(0, 160) }); if ($('login').open) $('lgErr').textContent = errMsg(e); else if (!auto) toast(errMsg(e)); else toast('LINE 自動登入沒有成功，請按「登入」再試一次'); }
   finally { b.disabled = false; }
 }
-async function lineBind() {
-  try { const d = await lineCall('bind'); if (d === 'redirect') return; await refresh(true); document.getElementById('mine').scrollIntoView(); toast('已綁定 LINE，之後預約與會員通知會傳到你的 LINE'); }
+async function lineBind(web) {
+  try { const d = web ? await lineFinish(web, 'bind') : await lineCall('bind'); if (d === 'redirect') return; await refresh(true); document.getElementById('mine').scrollIntoView(); toast('已綁定 LINE，之後預約與會員通知會傳到你的 LINE'); }
   catch (e) { toast(errMsg(e)); }
 }
 function renderLineBox() {
@@ -777,30 +790,34 @@ function renderLineBox() {
 function lineLog(step, extra) {
   try { sb.functions.invoke('line-auth', { body: { mode: 'log', info: Object.assign({ step, ua: navigator.userAgent.slice(-80), path: location.pathname + location.search.slice(0, 60) + location.hash }, extra || {}) } }).catch(() => {}); } catch (e) { /* 紀錄失敗不影響使用 */ }
 }
-const LFLAG = 'wenyu-liff'; // 這個分頁是從 LINE（LIFF）打開的
 async function lineStart() {
   if (!LIFF_ID) return;
-  let intent = unstash(LKEY);
-  // 從 LINE 授權回來（網址帶 code 和 liffClientId）：就算記不得要做什麼，也要完成登入／綁定
-  const authBack = /[?&]code=/.test(location.search) && /liffClientId/.test(location.search);
-  const liffUrl = /liff\.state|liffClientId|liffRedirectUri/.test(location.search + location.hash);
-  let fromLiff = false; try { if (/liff\.state/.test(location.search)) sessionStorage.setItem(LFLAG, '1'); fromLiff = sessionStorage.getItem(LFLAG) === '1'; } catch (e) { fromLiff = liffUrl; }
-  if (!intent && !IN_LINE && !fromLiff && !authBack) return;
-  let lf; try { lf = await loadLiff(); } catch (e) { lineLog('init-fail', { err: String(e && e.message || e).slice(0, 120) }); if (intent) toast(errMsg(e)); return; }
-  // 從 LINE 打開時，網址先帶 liff.state，LINE 會馬上轉到真正的頁面（例如 /#book）並重新載入；
-  // 這時先不要登入，否則登入做到一半頁面就被換掉。等轉好的頁面再登入（3 秒內沒轉走才在這裡繼續）。
-  if (/liff\.state/.test(location.search)) {
-    if (intent) stash(LKEY, intent);
-    await new Promise((r) => setTimeout(r, 3000));
-    unstash(LKEY);
+  // 1. LINE 網頁登入回來：網址帶 code（或 error）和我們發出的 state
+  const sp = new URLSearchParams(location.search);
+  const st = sp.get('state') || '';
+  if (/^wl/.test(st) && (sp.get('code') || sp.get('error'))) {
+    const saved = unstash(OKEY), code = sp.get('code');
+    cleanUrl();
+    if (!code) { lineLog('web-cancel', { err: sp.get('error') }); toast('已取消 LINE 登入'); return; }
+    const { data } = await sb.auth.getSession();
+    if (saved && saved.state !== st) { lineLog('web-state-mismatch'); toast('LINE 登入逾時，請再按一次「使用 LINE 登入」'); return; }
+    if (!saved && data.session) { lineLog('web-no-state'); return; } // 已登入又對不上來源，不處理
+    const web = { code, redirect_uri: location.origin + '/' };
+    lineLog('web-back', { mode: saved ? saved.mode : 'login', session: !!data.session, sameTab: !!saved });
+    if (saved && saved.mode === 'bind' && data.session) return lineBind(web);
+    return lineLogin(false, web);
   }
+  // 2. 從 LINE 圖文選單打開（LIFF）：在 LINE App 裡自動登入
+  if (/liff\.state/.test(location.search)) { try { sessionStorage.setItem(LFLAG, '1'); } catch (e) { /* 略過 */ } }
+  if (!IN_LINE && !inLiffTab()) return;
+  let lf; try { lf = await loadLiff(); } catch (e) { lineLog('init-fail', { err: String(e && e.message || e).slice(0, 120) }); return; }
+  // 網址先帶 liff.state，LINE 會馬上轉到真正的頁面（例如 /#book）並重新載入；這時先不要登入（3 秒內沒轉走才繼續）
+  if (/liff\.state/.test(location.search)) await new Promise((r) => setTimeout(r, 3000));
   cleanUrl();
   const { data } = await sb.auth.getSession();
-  if (!intent && authBack && lf.isLoggedIn()) intent = data.session ? 'bind' : 'login';
   const inClient = lf.isInClient();
-  lineLog('start', { intent, inClient, inLineUA: IN_LINE, session: !!data.session, loggedIn: lf.isLoggedIn() });
-  if (intent === 'bind') { if (data.session) lineBind(); return; }
-  if (intent === 'login' || ((inClient || fromLiff) && !data.session)) lineLogin(intent !== 'login');
+  lineLog('start', { inClient, inLineUA: IN_LINE, session: !!data.session });
+  if (inClient && !data.session) lineLogin(true);
 }
 
 const slot = (ds) => busy[ds];
@@ -1216,7 +1233,7 @@ function cleanUrl() { try { if (location.search || location.hash || location.hre
 {
   const clean = cleanUrl;
   // 從 LINE 登入回來／在 LINE 裡打開時，網址帶著 LINE 的參數：交給 lineStart() 處理完再清
-  const liffReturn = /liff\.state|liffClientId|liffRedirectUri/.test(location.search + location.hash);
+  const liffReturn = /liff\.state|liffClientId|liffRedirectUri|[?&]state=wl/.test(location.search + location.hash);
   // Google／Apple／Email 確認信登入回來時，網址後面帶著登入資訊：先交給 Supabase 處理完再清
   const authReturn = liffReturn || /access_token|refresh_token|[?&#]code=|error_description|type=recovery/.test(location.search + location.hash);
   const target = !authReturn && location.hash && document.getElementById(location.hash.slice(1));
